@@ -1,0 +1,3 @@
+plan_id,county_fips,county_name,outer_fold,observed_diabetes_pct,oof_predicted_diabetes_pct,oof_baseline_pct,oof_absolute_error_pp,source_object_id,release_year,estimate_year,context_document_id,decision_use
+PLAN_AH,36047,Kings,1,12.0,10.657883962605558,11.142857142857146,1.342116037394442,cdc-places-ny-2025,2025,2023,nlm-diabetestype2,Human review of aggregate prevention and service capacity; no automated eligibility or pricing
+PLAN_AH,36061,New York,4,8.9,9.085080506641546,11.276000000000002,0.18508050664154574,cdc-places-ny-2025,2025,2023,nlm-diabetestype2,Human review of aggregate prevention and service capacity; no automated eligibility or pricing

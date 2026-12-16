@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "scope": "Focused physical extension; all four declared FKs, three composite PK components and refresh derivation checked against physical.sql. Full diagram visually inspected; title, fields and labels legible.",
+  "diagram_sha256": "eb7406855d9865b15e63192780100097cc437c2f45929de2819586c4e99a6000"
+}

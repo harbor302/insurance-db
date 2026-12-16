@@ -1,0 +1,16 @@
+{
+  "status": "pass",
+  "database_sha256": "967af6cfe45ee5ca7c785c81371e8ea15368cd4f6081c25405cd55735c96537d",
+  "database_unchanged": true,
+  "temporary_copies_removed": true,
+  "checks": {
+    "delivered_snapshot_is_fresh": true,
+    "altered_summary_value_rejected": true,
+    "changed_scope_rejected_before_refresh": true,
+    "empty_scope_valid_after_refresh": true,
+    "check_only_database_bytes_unchanged": true,
+    "missing_database_not_created": true,
+    "deploy_refuses_output_inside_inputs": true,
+    "failed_physical_build_preserves_previous_database": true
+  }
+}

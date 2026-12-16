@@ -1,0 +1,53 @@
+{
+  "status": "pass",
+  "database_sha256": "967af6cfe45ee5ca7c785c81371e8ea15368cd4f6081c25405cd55735c96537d",
+  "database_unchanged": true,
+  "complete": {
+    "tables": 112,
+    "foreign_keys": 175,
+    "composite_foreign_keys": 5,
+    "key_fields": 280,
+    "node_set_match": true,
+    "edge_constraint_set_match": true,
+    "all_parent_keys_complete": true,
+    "no_entity_box_overlap": true,
+    "pdf_sha256": "469db47b2ebf12c8861bee131c1115e8e99dbf8437f7ab20d3b3c85a95cb679d",
+    "pdf_geometry_bounds": "0,0,2323.5,5514.3",
+    "pdf_pages": 1,
+    "page_dimensions_pt": [
+      2468.0,
+      5658.0
+    ],
+    "all_table_names_in_pdf_whitespace_normalized": true
+  },
+  "analytics": {
+    "tables": 9,
+    "foreign_keys": 8,
+    "composite_foreign_keys": 3,
+    "key_fields": 21,
+    "node_set_match": true,
+    "edge_constraint_set_match": true,
+    "all_parent_keys_complete": true,
+    "no_entity_box_overlap": true,
+    "pdf_sha256": "333ce52614b6577160438ad00eb4395935ea4f1f15fca6cf8f35311ffd15e5a0",
+    "pdf_geometry_bounds": "0,0,944.5,491.75",
+    "pdf_pages": 1
+  },
+  "legend": "Edge P/C denotes parents per child and children per parent respectively; central label belongs to its exact FK edge. Composite column labels supplement all key fields shown in boxes.",
+  "visual_review": {
+    "status": "pass",
+    "whole_views": [
+      "complete_physical_erd",
+      "analytics_physical_erd"
+    ],
+    "detail_regions": [
+      "Contract",
+      "ManagerContract",
+      "LakeObservation",
+      "AnalyticsDocumentTopic"
+    ],
+    "observations": "Whole overview and focused analytics diagram plus four detailed regions inspected. Key text is legible when zoomed. Composite FK column groups verified. Central P/C edge labels avoid high-degree endpoint crowding. Entity boxes do not overlap. Final legend corrected to complete_physical_schema.sql; focused final rendering rechecked after this text-only correction.",
+    "keys_only": true,
+    "portable_renderer_rerun": "Renderer now locates dot on PATH; rerun DOT content and complete layout metadata byte-identical to previously visually reviewed diagrams."
+  }
+}

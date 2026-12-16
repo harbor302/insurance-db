@@ -1,0 +1,7 @@
+A blood pressure reading has two numbers. On a home blood pressure log, write both numbers on the same line and add the date and time. Bring the log to your next visit. You might ask which readings to discuss or how to check that the cuff fits.
+
+The MedlinePlus guide to high blood pressure explains the difference between systolic and diastolic pressure and describes what happens during a blood pressure check.
+https://medlineplus.gov/highbloodpressure.html
+
+For questions about physical activity and other daily habits, see the guide to preventing high blood pressure.
+https://medlineplus.gov/howtopreventhighbloodpressure.html

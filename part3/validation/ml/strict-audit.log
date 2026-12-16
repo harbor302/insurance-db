@@ -1,0 +1,36 @@
+Input provenance and unchanged frozen artifact hashes: PASS
+{
+  "status": "pass",
+  "completed_utc": "2026-12-03T19:39:24.976971+00:00",
+  "audit_script_sha256": "bdeb381cec353d5a97763eb8741633a6b5bb09e2639bf40423f16ac60cf2c092",
+  "runtime_packages": {
+    "numpy": "2.3.5",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.7.2",
+    "matplotlib": "3.10.7",
+    "joblib": "1.5.2"
+  },
+  "version_mismatch_warnings": 0,
+  "loaded_models": 2,
+  "frozen_output_files_unchanged": 32,
+  "complete_part2_files_unchanged": 37,
+  "direct_data_inputs_verified": 15,
+  "source_lake_objects_verified": 11,
+  "canonical_documents_exact": 5,
+  "county_feature_values_verified_against_raw_and_curated": 310,
+  "final_model_prediction_reconstruction_max_absolute_difference": 0.0,
+  "final_model_closed_form_coefficient_max_absolute_difference": 2.7200464103316335e-15,
+  "held_out_baselines_and_fold_assignments_verified": 62,
+  "plan_rows_verified_to_use_oof_predictions": 2,
+  "topic_term_rank_weight_pairs_verified": 60,
+  "document_topic_scores_verified": 75,
+  "nmf_relative_reconstruction_recomputed": 0.6142148890884793,
+  "retrieval_queries": 5,
+  "retrieval_rows": 15,
+  "supplemental_output_sha256": {
+    "dependency_manifest.json": "1cb7665c16e68654ee558539db40cd954ddf425093ab2db26eaf076bf0841578",
+    "final_model_consistency.csv": "0f91f88f67f38268140036339f5456ccd316a30948f32d4af00fce297a879ab9",
+    "retrieval_examples.csv": "6cda61f9674ce690072398c1a7a3757ec656b48aa4af768e6eeaf0d497b994e9",
+    "retrieval_method.json": "545ea0cb5111d80804a848a5671c298d1388c4eb903b86a4eb42770d10fbef0b"
+  }
+}

@@ -1,0 +1,92 @@
+relation,domain,purpose,primary_key,alternate_keys,foreign_keys,columns
+Company,Accounts,"Insurance company discriminator, including Columbus and New York.",company_code,,,3
+RoleType,Accounts,Role dictionary qualified by its usage domain.,role_id,"domain, role_code",,4
+Account,Accounts,Canonical employer/group account identified within an insurance company.,account_id,"company_code, account_name, account_name2, address1, address2, city, state, postal_code",company_code -> Company.company_code,46
+BillingAccount,Accounts,Named billing destination shared by accounts.,billing_account_id,"billing_name, address1, address2, city, state, postal_code",geo_code -> GeoCode.geo_code; org_unit_id -> OrgUnit.org_unit_id,26
+AccountBilling,Accounts,Dated billing routing for a business line and employee class.,routing_id,"account_id, billing_account_id, line_of_business, employee_class, relationship_type, valid_from",account_id -> Account.account_id; billing_account_id -> BillingAccount.billing_account_id; line_of_business -> Product.line_of_business,30
+AccountRelation,Accounts,Typed and dated relationship between two independently identified accounts.,relation_id,"member_account_id, master_account_id, relation_type, valid_from",member_account_id -> Account.account_id; master_account_id -> Account.account_id,6
+AccountAlias,Accounts,Immutable source-record evidence linked to the canonical account.,alias_id,"source_system, source_record_id, source_version",account_id -> Account.account_id,16
+Administrator,Accounts,Administrator shared across employer and billing-account assignments.,admin_id,,,16
+AccountAdmin,Accounts,Account administrator assignment with service scope.,assignment_id,"account_id, admin_id, role_id, line_of_business, valid_from",account_id -> Account.account_id; admin_id -> Administrator.admin_id; role_id -> RoleType.role_id; line_of_business -> Product.line_of_business,7
+BillingAdmin,Accounts,Billing account administrator assignment.,assignment_id,,billing_account_id -> BillingAccount.billing_account_id; admin_id -> Administrator.admin_id,5
+AccountEligibility,Accounts,Dated account eligibility criterion.,eligibility_id,,account_id -> Account.account_id,5
+BillingEligibility,Accounts,Dated billing-account eligibility criterion.,eligibility_id,,billing_account_id -> BillingAccount.billing_account_id,5
+AccountProduct,Accounts,Product line made available through an account.,offering_id,"account_id, line_of_business, valid_from",account_id -> Account.account_id; line_of_business -> Product.line_of_business,5
+Customer,Customers,A person or organization/trust that participates in insurance business.,customer_id,,,20
+AccountMember,Customers,One dated employment/membership episode connecting a customer and account.,membership_id,"account_id, customer_id, valid_from",account_id -> Account.account_id; customer_id -> Customer.customer_id,7
+CustomerRelation,Customers,Directed relationship between two customers.,relation_id,"customer_id, related_customer_id, relation_type, valid_from",customer_id -> Customer.customer_id; related_customer_id -> Customer.customer_id,6
+CustomerAddress,Customers,Dated customer address.,address_id,,customer_id -> Customer.customer_id,14
+CustomerAlias,Customers,Original customer record retained after identity consolidation.,alias_id,"source_system, source_record_id, source_version",customer_id -> Customer.customer_id,16
+CustomerImage,Customers,Customer document metadata.,document_id,,customer_id -> Customer.customer_id,5
+Associate,Sales,Sales associate with stable identity independent of name and writing number.,associate_id,,,8
+AssociateDBA,Sales,Dated business identity used by an associate.,dba_id,,associate_id -> Associate.associate_id,17
+WritingNumber,Sales,Company-qualified writing authority belonging to one associate.,writing_number_id,"company_code, writing_number",company_code -> Company.company_code; associate_id -> Associate.associate_id; dba_id -> AssociateDBA.dba_id,12
+GovernmentAgency,Products,Regulatory agency such as a state department of insurance.,agency_id,,state_code -> State.state_code,11
+AgencyDefinition,Products,An agency definition used by product or licensing rules.,definition_id,,agency_id -> GovernmentAgency.agency_id,3
+License,Sales,State and business-line license held by one associate.,license_id,"agency_id, state_code, license_number, line_of_business",associate_id -> Associate.associate_id; agency_id -> GovernmentAgency.agency_id; state_code -> State.state_code; line_of_business -> Product.line_of_business,8
+LicenseWritingNumber,Sales,Dated authorization linking a license to a writing number.,authorization_id,"license_id, writing_number_id, valid_from",license_id -> License.license_id; writing_number_id -> WritingNumber.writing_number_id,5
+ManagerContract,Sales,A dated writing-number/SitCode/level contract and its commission reporting parent.,manager_contract_id,"writing_number_id, sit_code, level, issue_date",writing_number_id -> WritingNumber.writing_number_id; role_id -> RoleType.role_id; level -> Level.level; parent_contract_id -> ManagerContract.manager_contract_id; org_unit_id -> OrgUnit.org_unit_id,14
+AccountAssociate,Sales,Dated account servicing assignment through a specific manager contract.,assignment_id,"account_id, manager_contract_id, role_id, valid_from",account_id -> Account.account_id; manager_contract_id -> ManagerContract.manager_contract_id; role_id -> RoleType.role_id,6
+AssociateService,Sales,Service event under an account-associate assignment.,service_id,,assignment_id -> AccountAssociate.assignment_id,4
+AssociateRelation,Sales,Typed broker/recruiter relationship between associates.,relation_id,"associate_id, related_associate_id, relation_type, valid_from",associate_id -> Associate.associate_id; related_associate_id -> Associate.associate_id,6
+CommissionBeneficiary,Sales,Explicit entitlement of a customer to an associate's commission income.,entitlement_id,"associate_id, customer_id, valid_from",associate_id -> Associate.associate_id; customer_id -> Customer.customer_id,6
+AssociatePhone,Sales,Typed phone number for an associate.,phone_id,,associate_id -> Associate.associate_id; phone_type -> PhoneType.phone_type,4
+Product,Products,Line of business at the top of the product catalog.,line_of_business,,,2
+ProductSeries,Products,Named series within one line of business.,series_id,"line_of_business, series_name",line_of_business -> Product.line_of_business,4
+ProductPlan,Products,Named plan within a product series.,plan_id,"series_id, plan_name",series_id -> ProductSeries.series_id,8
+ProductRider,Products,Rider/benefit definition offered by a plan.,rider_id,"plan_id, rider_name",plan_id -> ProductPlan.plan_id,6
+ProductGuideline,Products,Guideline for a series or a specific plan rider.,guideline_id,,series_id -> ProductSeries.series_id; rider_id -> ProductRider.rider_id,5
+SeriesRateRule,Products,"Series-level rate tier or renewal qualifier rule, with explicitly unspecified source details.",rule_id,,series_id -> ProductSeries.series_id,4
+PlanAgency,Products,Regulatory association between a plan and agency.,plan_agency_id,"plan_id, agency_id",plan_id -> ProductPlan.plan_id; agency_id -> GovernmentAgency.agency_id,3
+Contract,Contracts,"Issued policy or agreement under a product plan, optionally associated with an employer.",contract_id,"contract_number, plan_id",plan_id -> ProductPlan.plan_id; individual_company_code -> Company.company_code; account_id -> Account.account_id; origin_membership_id -> AccountMember.membership_id,36
+ContractBenefit,Contracts,A particular issued benefit within a contract; distinct from its catalog definition.,benefit_id,,contract_id -> Contract.contract_id; rider_id -> ProductRider.rider_id,8
+ContractPremium,Contracts,"Premium assessment for one issued benefit, retaining its sale date and attribution.",premium_id,,benefit_id -> ContractBenefit.benefit_id; sale_state_code -> State.state_code; geography_assignment_id -> AssociateGeography.assignment_id; selling_contract_id -> ManagerContract.manager_contract_id,9
+ContractParty,Contracts,"Dated customer role on a contract, such as owner or payer.",party_id,"contract_id, customer_id, role_id, valid_from",contract_id -> Contract.contract_id; customer_id -> Customer.customer_id; role_id -> RoleType.role_id,6
+BenefitParty,Contracts,Customer benefiting from a specific issued coverage.,benefit_party_id,"benefit_id, customer_id, party_role, valid_from",benefit_id -> ContractBenefit.benefit_id; customer_id -> Customer.customer_id,6
+PremiumCommission,Contracts,Commission allocation to a particular manager-contract version.,allocation_id,,premium_id -> ContractPremium.premium_id; manager_contract_id -> ManagerContract.manager_contract_id,7
+ProductionCredit,Contracts,Premium production credit allocated to a historical geographic unit with an optional position.,credit_id,,premium_id -> ContractPremium.premium_id; org_unit_id -> OrgUnit.org_unit_id; position_id -> OrgPosition.position_id,6
+PolicyDetail,Contracts,"Subtype-specific policy attributes, explicitly separating AH, LIFE and FLEX.",contract_id,,contract_id -> Contract.contract_id,20
+BenefitDetail,Contracts,AH/LIFE benefit subtype attributes and legacy financial groups.,benefit_id,,benefit_id -> ContractBenefit.benefit_id,10
+PremiumDetail,Contracts,AH/LIFE premium subtype legacy groups.,premium_id,,premium_id -> ContractPremium.premium_id,8
+PolicyEvent,Contracts,Distinct AH/LIFE policy events retaining source group content.,event_id,,contract_id -> Contract.contract_id,13
+ContractUnderwriting,Contracts,An underwriting review of a contract.,underwriting_id,,contract_id -> Contract.contract_id,4
+UnderwritingImage,Contracts,Image attached to a specific underwriting review.,document_id,,underwriting_id -> ContractUnderwriting.underwriting_id,6
+State,Geography,State reference data.,state_code,,,2
+County,Geography,County qualified by state.,county_id,"state_code, county_code",state_code -> State.state_code,4
+PostalArea,Geography,Postal code associated with a county; a ZIP can span counties.,postal_area_id,"county_id, postal_code",county_id -> County.county_id,3
+OrgUnit,Geography,Dated unit in Territory / StateOperation / StateOperationDivision / Region / District hierarchy.,org_unit_id,,parent_unit_id -> OrgUnit.org_unit_id; state_code -> State.state_code,7
+RegionPostalArea,Geography,Postal coverage of a geographic region.,coverage_id,"region_id, postal_area_id, valid_from",region_id -> OrgUnit.org_unit_id; postal_area_id -> PostalArea.postal_area_id,5
+Employee,Geography,"Company employee, used for territory coordinators.",employee_id,,,11
+OrgPosition,Geography,Dated geographic position with exactly one associate or employee occupant.,position_id,,org_unit_id -> OrgUnit.org_unit_id; role_id -> RoleType.role_id; level -> Level.level; associate_id -> Associate.associate_id; employee_id -> Employee.employee_id,8
+PositionAssistant,Geography,Assistant attached to a dated geographic coordinator position.,assistant_id,,position_id -> OrgPosition.position_id,5
+Contest,SalesSupport,Dated production contest.,contest_id,,,6
+ContestCriterion,SalesSupport,Criterion and threshold for a contest.,criterion_id,,contest_id -> Contest.contest_id,4
+ContestScope,SalesSupport,Geographic scope of a contest.,scope_id,"contest_id, org_unit_id",contest_id -> Contest.contest_id; org_unit_id -> OrgUnit.org_unit_id,3
+AssociateContest,SalesSupport,Associate participation in a contest.,entry_id,"contest_id, associate_id",contest_id -> Contest.contest_id; associate_id -> Associate.associate_id,3
+Material,SalesSupport,Sales material catalog.,material_id,,,3
+AssociateMaterial,SalesSupport,Material assigned to an associate.,assignment_id,"associate_id, material_id",associate_id -> Associate.associate_id; material_id -> Material.material_id,3
+Prospect,SalesSupport,"Sales lead, optionally matched to a canonical account.",prospect_id,,associate_id -> Associate.associate_id; account_id -> Account.account_id,12
+ProspectItem,SalesSupport,Described item associated with a prospect.,item_id,,prospect_id -> Prospect.prospect_id,4
+PayAdvance,Payments,Named advance paid to an associate.,advance_id,,associate_id -> Associate.associate_id,4
+ContractAdvance,Payments,Contract-specific advance legacy groups whose relationship to associate advances is unspecified.,contract_id,,contract_id -> Contract.contract_id,4
+Invoice,Payments,"Invoice issued to a billing account, optionally addressed to a customer.",invoice_id,"billing_account_id, invoice_number",billing_account_id -> BillingAccount.billing_account_id; customer_id -> Customer.customer_id,7
+InvoiceDetail,Payments,"Invoice line for a contract, optionally identifying a premium assessment.",detail_id,"invoice_id, line_number",invoice_id -> Invoice.invoice_id; contract_id -> Contract.contract_id; premium_id -> ContractPremium.premium_id,8
+InvoiceActivity,Payments,Distinct activity on an invoice line.,activity_id,,detail_id -> InvoiceDetail.detail_id,4
+InvoiceGrouping,Payments,"Allocation of a billing-account remittance to an invoice, interpreting the collapsed source association.",grouping_id,"invoice_id, billing_allocation_id",invoice_id -> Invoice.invoice_id; billing_allocation_id -> BillingRemittance.allocation_id,4
+FinancialInstitution,Payments,Financial institution used for a payment or claim event.,institution_id,,,9
+Remittance,Payments,A dated payment against a contract.,remittance_id,,contract_id -> Contract.contract_id; payer_id -> Customer.customer_id; institution_id -> FinancialInstitution.institution_id,9
+BillingRemittance,Payments,Allocation of a remittance to a billing account.,allocation_id,"remittance_id, billing_account_id",remittance_id -> Remittance.remittance_id; billing_account_id -> BillingAccount.billing_account_id,4
+Claim,Claims,Claim event with settlement status dates.,claim_id,claim_number,,5
+CoverageClaim,Claims,Specific issued benefit against which a claim is made.,coverage_claim_id,"claim_id, benefit_id",claim_id -> Claim.claim_id; benefit_id -> ContractBenefit.benefit_id,3
+ClaimParticipant,Claims,"Customer claimant and covered participant for a claim and contract, optionally identifying a benefit.",participant_id,,claim_id -> Claim.claim_id; contract_id -> Contract.contract_id; coverage_claim_id -> CoverageClaim.coverage_claim_id; claimant_id -> Customer.customer_id; covered_customer_id -> Customer.customer_id,6
+ClaimNote,Claims,"Distinct note on a claim and contract, with an optional benefit link.",note_id,,claim_id -> Claim.claim_id; contract_id -> Contract.contract_id; coverage_claim_id -> CoverageClaim.coverage_claim_id,6
+ClaimEvent,Claims,"Claim processing event, optionally involving a financial institution.",event_id,,coverage_claim_id -> CoverageClaim.coverage_claim_id; institution_id -> FinancialInstitution.institution_id,5
+ClaimImage,Claims,Claim-level document.,document_id,,claim_id -> Claim.claim_id,7
+ClaimantImage,Claims,Document attached to one claimant/participant record.,document_id,,participant_id -> ClaimParticipant.participant_id,5
+Level,Sales,Organizational level lookup independent of role.,level,,,3
+PhoneType,Sales,Phone category lookup.,phone_type,,,2
+GeoCode,Geography,Geographic code from source; encoding semantics are unspecified.,geo_code,,,1
+LegacyPolicyAccount,Contracts,Historical account association retained for legacy policies.,legacy_link_id,"contract_id, account_id, source_system, valid_from",contract_id -> Contract.contract_id; account_id -> Account.account_id,6
+AssociateGeography,Geography,Independent dated geographic assignment of a writing associate for production accounting.,assignment_id,"associate_id, valid_from",associate_id -> Associate.associate_id; org_unit_id -> OrgUnit.org_unit_id,5
+AccountReportingSnapshot,Accounts,Observed source reporting values at their own temporal grain.,"account_id, source_system, observed_at",,account_id -> Account.account_id,8
+ContractBillingSnapshot,Contracts,Observed source reporting values at their own temporal grain.,"contract_id, source_system, observed_at",,contract_id -> Contract.contract_id,5

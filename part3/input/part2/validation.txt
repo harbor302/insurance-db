@@ -1,0 +1,30 @@
+PASS 89 source entities and 713 field mappings. All 142 source FKs and 39 alternate keys preserved. Two dated reporting snapshot relations added.
+PASS 37 positive fixture checks: A01, A02, A03, A04, A05, A06, A07, A08, A09, A10, A11, A12, A13, A14, C01, C02, C03, C04, C05, C06, P01, P02, P03, P04, S01, S02, S03, S04, S05, S06, S07, S08, S09, X_ACCOUNT_SNAPSHOT, X_CLAIM, X_CONTRACT_SNAPSHOT, X_PAYMENT.
+PASS ten negative DDL checks and three business-rule diagnostic checks. Each mutation was rolled back. Final FK, integrity and business audits pass.
+Verified 62 counties, 5 measures, 310 observations, 5 topic documents, and 16 files.
+PASS unregistered county rejected
+PASS invalid confidence interval rejected
+PASS SQLite integrity, foreign key, and core business diagnostic checks
+PASS normalized join reconstructs all 310 published observations
+PASS product planning joins return 10 observation rows and resolve 5 document versions
+Lake catalog entries / verified remote object copies: 11 11
+Built insurance.sqlite
+plan_id  county_fips  county_name  release_year  estimate_year  measure_id  measure_name                                    planning_use  prevalence_pct  lower_ci_pct  upper_ci_pct  source_object_id    relative_path                                     
+-------  -----------  -----------  ------------  -------------  ----------  ----------------------------------------------  ------------  --------------  ------------  ------------  ------------------  --------------------------------------------------
+PLAN_AH  36047        Kings        2025          2023           BPHIGH      High blood pressure among adults                context       30.4            28.2          32.7          cdc-places-ny-2025  raw/cdc-places/2025/ny-county-crude-prevalence.csv
+PLAN_AH  36047        Kings        2025          2023           CSMOKING    Current cigarette smoking among adults          context       12.1            10.1          14.4          cdc-places-ny-2025  raw/cdc-places/2025/ny-county-crude-prevalence.csv
+PLAN_AH  36047        Kings        2025          2023           DIABETES    Diagnosed diabetes among adults                 outcome       12.0            10.5          13.4          cdc-places-ny-2025  raw/cdc-places/2025/ny-county-crude-prevalence.csv
+PLAN_AH  36047        Kings        2025          2023           LPA         No leisure-time physical activity among adults  context       26.2            23.1          29.6          cdc-places-ny-2025  raw/cdc-places/2025/ny-county-crude-prevalence.csv
+PLAN_AH  36047        Kings        2025          2023           OBESITY     Obesity among adults                            context       25.1            22.3          28.0          cdc-places-ny-2025  raw/cdc-places/2025/ny-county-crude-prevalence.csv
+PLAN_AH  36061        New York     2025          2023           BPHIGH      High blood pressure among adults                context       27.2            25.2          29.3          cdc-places-ny-2025  raw/cdc-places/2025/ny-county-crude-prevalence.csv
+PLAN_AH  36061        New York     2025          2023           CSMOKING    Current cigarette smoking among adults          context       8.2             6.5           10.1          cdc-places-ny-2025  raw/cdc-places/2025/ny-county-crude-prevalence.csv
+PLAN_AH  36061        New York     2025          2023           DIABETES    Diagnosed diabetes among adults                 outcome       8.9             7.9           10.0          cdc-places-ny-2025  raw/cdc-places/2025/ny-county-crude-prevalence.csv
+PLAN_AH  36061        New York     2025          2023           LPA         No leisure-time physical activity among adults  context       20.4            17.8          23.2          cdc-places-ny-2025  raw/cdc-places/2025/ny-county-crude-prevalence.csv
+PLAN_AH  36061        New York     2025          2023           OBESITY     Obesity among adults                            context       19.2            16.9          21.7          cdc-places-ny-2025  raw/cdc-places/2025/ny-county-crude-prevalence.csv
+measure_id  title                 source_version                   text_path                                                    verified_remote_id               
+----------  --------------------  -------------------------------  -----------------------------------------------------------  ---------------------------------
+BPHIGH      High Blood Pressure   MedlinePlus snapshot 2026-11-18  documents/nlm-medlineplus/2026-11-18/highbloodpressure.txt   1oPiLjq-nPo9l1rgu-bKPV8q5qjhYjevC
+CSMOKING    Smoking               MedlinePlus snapshot 2026-11-18  documents/nlm-medlineplus/2026-11-18/smoking.txt             1M2IyIQiI3eubmxai5DSwDfbfijwt4KWS
+DIABETES    Diabetes Type 2       MedlinePlus snapshot 2026-11-18  documents/nlm-medlineplus/2026-11-18/diabetestype2.txt       14e36XFF_RCK4QfYqKN9uNPeLqKcpVlYL
+LPA         Benefits of Exercise  MedlinePlus snapshot 2026-11-18  documents/nlm-medlineplus/2026-11-18/benefitsofexercise.txt  1U7pIj4K_itUWjNF3b8u6XjkTuho6o8TS
+OBESITY     Obesity               MedlinePlus snapshot 2026-11-18  documents/nlm-medlineplus/2026-11-18/obesity.txt             1EO7zLkuJ2H8o2eGeOG6ISedPi0ZSTa8Q

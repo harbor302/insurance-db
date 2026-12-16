@@ -1,0 +1,14 @@
+{
+  "status": "pass",
+  "rejected_outputs": {
+    "source": true,
+    "input": true,
+    "database": true,
+    "ml": true,
+    "physical": true,
+    "cloud": true,
+    "report-assets": true,
+    "validation": true
+  },
+  "source_sha256": "b4f65c9f80224d5bd47968fe722a102f3d6643c01b8a8d50adcc17b5b752ed69"
+}

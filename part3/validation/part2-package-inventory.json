@@ -1,0 +1,192 @@
+{
+  "archive": "ma_liu_p2_su26.zip",
+  "archive_sha256": "ce45f47769065a24ac8bdb65986d2440721aee348f8d17aa6f11a89a3fc178e4",
+  "crc": "pass",
+  "files": [
+    {
+      "path": "insurance.sqlite",
+      "bytes": 1716224,
+      "sha256": "6a2f263da689489bca5f2563d64e6be458f416fa72d1d9673028f951130b1ad7"
+    },
+    {
+      "path": "report.docx",
+      "bytes": 44856,
+      "sha256": "8a14e50960eb7d0919da2641364c6c831a8c4d1d41ba33ce66456d5737ff2b9f"
+    },
+    {
+      "path": "build_database.py",
+      "bytes": 10802,
+      "sha256": "0832013941ad063f8b08b9f03bca8ae463f1a4d89c08ccd229d9395b0c157a32"
+    },
+    {
+      "path": "validation.txt",
+      "bytes": 5192,
+      "sha256": "99a298153d8cec2cac22988b28211df83074404f6e449208ccebc15f2aed02e2"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2503,
+      "sha256": "f1d6da0d5f8811ca204963496221268837679b9e0f3067c90e365157faf8b7a6"
+    },
+    {
+      "path": "lake/MANIFEST.sha256",
+      "bytes": 1735,
+      "sha256": "7f9d292072bb88bfc2822c6f06f3106ad42e79aa42090a48e4a2a931624f03d6"
+    },
+    {
+      "path": "lake/README.md",
+      "bytes": 5091,
+      "sha256": "8687208d9823fd95d31dba7f371d74c42ad0890275b870b158a9644fe295cfc1"
+    },
+    {
+      "path": "lake/collect_lake.py",
+      "bytes": 12123,
+      "sha256": "01cad80307ec3564d0b60d4e864cbb74a61cfb093a692be4c14bf75b5f782875"
+    },
+    {
+      "path": "cloud/storage_verification.json",
+      "bytes": 5673,
+      "sha256": "2bcf33662fb2535762b7573831a3658553dfc397ea27f2d52fbf521e2bb2c6a7"
+    },
+    {
+      "path": "model/generate_core.py",
+      "bytes": 19118,
+      "sha256": "f7ea6ba90fc14c9f6f5350a60d0afedd520a5f0913c6aab47876f06e381fb98d"
+    },
+    {
+      "path": "model/core_relations.csv",
+      "bytes": 16165,
+      "sha256": "2efbaa52b34a21630b60779ed0c0661a871d3c686396abafefb8c221a7795be3"
+    },
+    {
+      "path": "model/create_core.sql",
+      "bytes": 136909,
+      "sha256": "e2bb43f040cc5e1ba2c0538c230166a4d244d03571a200aa486a0eb9aef0c080"
+    },
+    {
+      "path": "model/seed_core.sql",
+      "bytes": 18897,
+      "sha256": "b54636f37ad87861043fe29bf399a567376c05eba18dae54346ad9cc6733c2d1"
+    },
+    {
+      "path": "model/part1_rule_crosswalk.csv",
+      "bytes": 10596,
+      "sha256": "2817c118c1a0e0f091d3cbb7876a3bdce845ed42ded836e561b46c2e3a735d91"
+    },
+    {
+      "path": "model/RELATIONAL_MODEL.txt",
+      "bytes": 6595,
+      "sha256": "ed40fc5b8be3c5fec6757f1414aee83333eb95189522caae1f2bbc57fb1f8726"
+    },
+    {
+      "path": "model/case_checks.sql",
+      "bytes": 13835,
+      "sha256": "e71a75021dbc4d43f8756835064f67b51b6fc821a113f996be3d4448649be0ff"
+    },
+    {
+      "path": "model/core_quality.sql",
+      "bytes": 10463,
+      "sha256": "b0766d37f467a2e7c6dc890515177101e9a0043cb8fe95193d1357c286a5aa34"
+    },
+    {
+      "path": "model/verify_core.py",
+      "bytes": 7286,
+      "sha256": "63540bde7db4651aeb035c72d562536b7586b92a1ffadc60823d9f9fce94ff27"
+    },
+    {
+      "path": "model/core_crosswalk.csv",
+      "bytes": 68083,
+      "sha256": "b0e4c5ebf1b6ab8235f63e316c2d038a335875c95489b33f51692e5874204cd7"
+    },
+    {
+      "path": "hybrid/create_hybrid.sql",
+      "bytes": 6135,
+      "sha256": "9a28b1a6b2d6b653cf7e5f61bf82ed0218912617c8f1a857b5cc3158b1df0a65"
+    },
+    {
+      "path": "hybrid/planning_queries.sql",
+      "bytes": 624,
+      "sha256": "7e9bbd0ea7dd43e2b78b46493d249f3578a523dcfaad694013c0ff67027e8324"
+    },
+    {
+      "path": "lake/curated/objects.csv",
+      "bytes": 3567,
+      "sha256": "83417609d505c9c5c5533e43cb35629e13e4a5cda02cbd91d8c96d845b6dc847"
+    },
+    {
+      "path": "lake/curated/documents.csv",
+      "bytes": 867,
+      "sha256": "7fc51b7a446487945527398cd1a4c98ae58677e9c3f24254993fef3eb5003570"
+    },
+    {
+      "path": "lake/curated/indicators.csv",
+      "bytes": 379,
+      "sha256": "61a8779ef42a48c34541e29725c86039103fa331460a598fb7a6504b839ed3cb"
+    },
+    {
+      "path": "lake/curated/geographies.csv",
+      "bytes": 1109,
+      "sha256": "94032bdea2040ac447595ee3bd4cafab9e43c75e58ac35ca201489184cfcbcbd"
+    },
+    {
+      "path": "lake/curated/observations.csv",
+      "bytes": 24054,
+      "sha256": "026432a656f8807e776dc5f55ce249f33e708ad8b57005109ca97846de8f3682"
+    },
+    {
+      "path": "lake/documents/nlm-medlineplus/2026-11-18/smoking.txt",
+      "bytes": 3788,
+      "sha256": "c79c67d01f0139acedb44ebefdef1372e37de81aa59b007f9972b2ea4d57fd59"
+    },
+    {
+      "path": "lake/documents/nlm-medlineplus/2026-11-18/obesity.txt",
+      "bytes": 3996,
+      "sha256": "34028a453902dfadf2b6197317c1677b0352e52c0929da36bb9400f97a2ddb2c"
+    },
+    {
+      "path": "lake/documents/nlm-medlineplus/2026-11-18/diabetestype2.txt",
+      "bytes": 4532,
+      "sha256": "f17fafd6b8aec280ba37b52b4ffe39b6d3891ec818426a56a0f4891247d5744d"
+    },
+    {
+      "path": "lake/documents/nlm-medlineplus/2026-11-18/highbloodpressure.txt",
+      "bytes": 3108,
+      "sha256": "d85d4e1b618bcfb3db19b1a104ab41a0a6fb6a211044a0414c2653fcdf4912db"
+    },
+    {
+      "path": "lake/documents/nlm-medlineplus/2026-11-18/benefitsofexercise.txt",
+      "bytes": 5645,
+      "sha256": "e6f763c59299783a5df0d2726f223c5e7f75ebf8f2fc66627d4f6eaa111be440"
+    },
+    {
+      "path": "lake/raw/nlm-medlineplus/2026-11-18/smoking.xml",
+      "bytes": 13074,
+      "sha256": "f66a5adf8280b4b115716ac7b809f320b88efc4bcb4c3f98f67aead56f43937d"
+    },
+    {
+      "path": "lake/raw/nlm-medlineplus/2026-11-18/obesity.xml",
+      "bytes": 11503,
+      "sha256": "9293faf194f6b9483ed29726871c5ba05b2925c89debaffd2486e5b41749fb9c"
+    },
+    {
+      "path": "lake/raw/nlm-medlineplus/2026-11-18/highbloodpressure.xml",
+      "bytes": 47923,
+      "sha256": "73c96981d07b22cab4ba78a72aa537b7fae699003f1f52bae4bf5071375c2085"
+    },
+    {
+      "path": "lake/raw/nlm-medlineplus/2026-11-18/benefitsofexercise.xml",
+      "bytes": 21674,
+      "sha256": "7e9f066103de09b004a09a3068f49bb189599a878b36f48f2fea0c7cf6ee15cc"
+    },
+    {
+      "path": "lake/raw/nlm-medlineplus/2026-11-18/diabetestype2.xml",
+      "bytes": 20515,
+      "sha256": "a438320b19c96530a5bc997b56cf87a869b580956161730adde0ed17379e2c91"
+    },
+    {
+      "path": "lake/raw/cdc-places/2025/ny-county-crude-prevalence.csv",
+      "bytes": 38256,
+      "sha256": "b60f60a6e6357eadf7094d086e7d3817d8543d69d21f045405272a59a4828afb"
+    }
+  ]
+}

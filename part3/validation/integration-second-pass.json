@@ -1,0 +1,16 @@
+{
+  "status": "pass",
+  "checks": {
+    "valid_publication": true,
+    "checksum_failure_preserves_published_database": true,
+    "late_relational_failure_preserves_published_database": true,
+    "failure_staging_removed": true,
+    "missing_input_never_creates_database": true,
+    "input_output_overlap_rejected": true,
+    "committed_wal_pages_included_in_snapshot": true,
+    "repeated_integration_succeeds": true
+  },
+  "script_sha256": "48711cea46439b1e7bc90b101624c66587e7e8c05afc8e6d6d9741434e785deb",
+  "tests_sha256": "393a4fa82643b5d0819182ce8e528d06b888107d8e9d5de908ed44b60637c163",
+  "delivered_database_unchanged": true
+}

@@ -1,0 +1,16 @@
+digraph Physical {
+ graph [rankdir=TB, bgcolor="white", pad=0.3, nodesep=0.4, ranksep=0.65, label="Part III physical reporting extension\nName: Yuhan Ma | NetID: ym3447 | Team member: Harbor Liu (hl6597)", labelloc=t, fontname="Helvetica", fontsize=18];
+ node [shape=record,fontname="Helvetica",fontsize=11,style=filled,fillcolor="#eaf1f6",color="#35566f"];
+ edge [fontname="Helvetica",fontsize=9,color="#54748d"];
+ ProductPlan [label="{ProductPlan (inherited)|PK plan_id}"];
+ LakeExtract [label="{LakeExtract (inherited)|PK/FK source_object_id}"];
+ LakeMeasure [label="{LakeMeasure (inherited)|PK measure_id}"];
+ PhysicalRefreshRun [label="{PhysicalRefreshRun (new)|PK run_id|refreshed_utc|input_sha256|source_row_count|definition_version}",fillcolor="#e2efe8"];
+ PlanMeasureSummary [label="{PlanMeasureSummary (new)|PK/FK plan_id|PK/FK source_object_id|PK/FK measure_id|FK refresh_run_id|county_count|mean_county_prevalence_pct|minimum_county_prevalence_pct|maximum_county_prevalence_pct|STRICT + WITHOUT ROWID}",fillcolor="#e2efe8"];
+ ProductPlan -> PlanMeasureSummary [label="1 to 0..N"];
+ LakeExtract -> PlanMeasureSummary [label="1 to 0..N"];
+ LakeMeasure -> PlanMeasureSummary [label="1 to 0..N"];
+ PhysicalRefreshRun -> PlanMeasureSummary [label="1 to 0..N"];
+ View [label="{v_plan_observations (inherited view)|plan + county + measure + extract grain}",fillcolor="#fff3dc"];
+ View -> PlanMeasureSummary [style=dashed,label="atomic GROUP BY refresh\n(not a foreign key)"];
+}

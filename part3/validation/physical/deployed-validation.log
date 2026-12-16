@@ -1,0 +1,8 @@
+PASS 37 positive fixture checks: A01, A02, A03, A04, A05, A06, A07, A08, A09, A10, A11, A12, A13, A14, C01, C02, C03, C04, C05, C06, P01, P02, P03, P04, S01, S02, S03, S04, S05, S06, S07, S08, S09, X_ACCOUNT_SNAPSHOT, X_CLAIM, X_CONTRACT_SNAPSHOT, X_PAYMENT.
+PASS ten negative DDL checks and three business-rule diagnostic checks. Each mutation was rolled back. Final FK, integrity and business audits pass.
+PASS unregistered county rejected
+PASS invalid confidence interval rejected
+PASS SQLite integrity, foreign key, and core business diagnostic checks
+PASS normalized join reconstructs all 310 published observations
+PASS product planning joins return 10 observation rows and resolve 5 document versions
+Lake catalog entries / verified remote object copies: 11 11

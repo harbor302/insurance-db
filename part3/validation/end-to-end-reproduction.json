@@ -1,0 +1,40 @@
+{
+  "status": "pass",
+  "method": "Full run_all.py executed against a freshly extracted archive with the final reviewed programs and36unchanged baseline files.",
+  "completed_utc": "2026-12-03T19:44:44.514643+00:00",
+  "input_files": 36,
+  "input_unchanged": true,
+  "executed_stages": [
+    "physical",
+    "ml-training",
+    "ml-verification",
+    "strict-ml-audit",
+    "integration",
+    "materialization-check"
+  ],
+  "all_stage_exit_codes_zero": true,
+  "reference_metrics_match_tolerance": 1e-09,
+  "integrated_tables": 112,
+  "final_source_checksums_match": {
+    "source/integrate_analytics.py": true,
+    "source/ml/plan_scope.csv": true,
+    "source/ml/run_pipeline.py": true,
+    "source/ml/strict_audit.py": true,
+    "source/ml/verify_outputs.py": true,
+    "source/physical/deploy.py": true,
+    "source/physical/physical.sql": true,
+    "source/physical/refresh_summary.py": true,
+    "source/physical/render_physical.py": true,
+    "source/physical/test_refresh.py": true
+  },
+  "runner_sha256": "b4f65c9f80224d5bd47968fe722a102f3d6643c01b8a8d50adcc17b5b752ed69",
+  "logical_table_comparisons": 112,
+  "metadata_excluded_from_comparison": [
+    "PhysicalRefreshRun.run_id/refreshed_utc",
+    "PlanMeasureSummary.refresh_run_id",
+    "AnalyticsRun.completed_utc/artifact_sha256"
+  ],
+  "primary_delivered_database_unchanged_sha256": "967af6cfe45ee5ca7c785c81371e8ea15368cd4f6081c25405cd55735c96537d",
+  "original_model_files_unchanged": true,
+  "evidence_directory": "validation/full-reproduction/"
+}

@@ -1,0 +1,1394 @@
+% Name: Yuhan Ma
+% NetID: ym3447
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{tgtermes}
+\usepackage{booktabs,array,longtable,fancyhdr,microtype,enumitem,needspace}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\LTpre}{5pt}
+\setlength{\LTpost}{5pt}
+\setlength{\emergencystretch}{3em}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[L]{\footnotesize Yuhan Ma / ym3447}
+\fancyfoot[R]{\footnotesize Project Part I / \thepage}
+\renewcommand{\headrulewidth}{0pt}
+\hypersetup{pdftitle={Database Systems Project Part I - Modeling},pdfauthor={Yuhan Ma and Harbor Liu}}
+\AddToHook{cmd/subsection/before}{\Needspace{9\baselineskip}}
+\begin{document}
+\begin{center}\Large\bfseries Database Systems Project Part I\\[3pt]Modeling\end{center}
+Name: Yuhan Ma \hfill Date: November 12, 2026\\
+NetID: ym3447 \hfill Course: CSCI-GA.2433-001\\
+NYU ID: N11061387\\
+Team member: Harbor Liu / hl6597@nyu.edu\\
+Contact: Yuhan Ma / ym3447@nyu.edu
+\vspace{5pt}
+
+\section*{1. EDA model and documentation}
+We used the insurance blueprint on slide 5 and the cases on slides 6-9 to design the ER model. The account, associate, contract and customer records share identifiers across the operational systems shown on slides 2-4. The overview connects 89 entities through 142 foreign keys. Each subject view uses the same keys as the overview.
+
+The ER model uses explicit primary and foreign keys and minimum/maximum cardinalities. Ordinary parent-to-child relationships permit zero or more children. Each non-null foreign key requires exactly one referenced parent; a nullable foreign key permits zero or one. A foreign key that is also a unique primary key produces a one-to-zero-or-one extension. Active-policy minimum requirements are stated as business constraints, because newly prepared records may temporarily have no dependent rows.
+
+Stable surrogate identifiers replace long name/address-based keys while preserving documented business uniqueness. ID fields identify a single entity or event and do not encode a name, address or current hierarchy. All foreign keys reference a complete primary key. Deletion uses restrictive referential integrity so that closing an employment episode or retiring an associate cannot destroy a policy, premium, entitlement or audit record.
+
+Scope of attributes. The overview shows the keys and cardinalities. The subject views add selected descriptive fields, and the dictionary covers all 713 attributes. Where the blueprint leaves nullability open, we treat descriptive fields as optional. We distinguish amounts and counts recorded in the source from values calculated from individual transactions. The blueprint does not define the internal structure of PMR groups or the meanings of Karz and the -h suffix, so we retain those values as supplied.
+
+Temporal convention. All valid\_from/valid\_to pairs denote a half-open interval [valid\_from, valid\_to). A null upper bound means still effective. The upper bound must exceed the lower bound. New versions preserve earlier relationships. Non-overlap rules apply to an identical relationship scope, while simultaneous memberships in different employers and simultaneous different servicing roles remain valid. At least thirteen months of membership history is retained. Policy references can require older records to remain addressable beyond that minimum.
+
+The file blueprint-crosswalk.csv maps all 115 named source structures to the model. It records where we combined structures, added detail or found ambiguity.
+
+The editable diagram is model/erd.drawio. The index in section 4 locates each subject in model/erd.pdf.
+
+\section*{1.1 Account and customer design decisions}
+Account uniqueness consists of company\_code together with normalized account\_name, account\_name2, address1, address2, city, state and postal\_code. Optional business-key text components use a canonical empty string rather than NULL. Thus identical account names and locations are valid under different company codes, but duplicates under the same company code are rejected. AccountRelation uses two complete account IDs, repairing the missing master-company discriminator in the source composite reference.
+
+AccountBilling records when a billing route applies to a product line and employee class. The employee class ALL is a fallback only when no more-specific SALARIED or HOURLY route applies. Multiple classes can share a destination. There is at most one active destination per account, business line, employee class and purpose. AccountAdmin similarly records business-line scope and role so that the administrator responsible for FSA can be identified.
+
+Each AccountAlias row preserves one source record/version and its original content. Source-record identity is independent of canonical account identity. Two records from the same legacy system may therefore point to one canonical account without losing the duplicate. A retry of the same source record/version is idempotent under its unique key.
+
+Customer is a party identity that can represent a person, a trust or another organization. A birth date is optional and meaningful only for people. Names and dates of birth cannot uniquely identify all parties in these cases. CustomerRelation records directed relationships such as parent\_of and trust\_for. ContractParty stores owner and payer roles separately from BenefitParty, which identifies people covered by a particular benefit. The term COVERED\_PARTY corresponds to the family members called beneficiaries in slide 9.
+
+AccountMember identifies an employment episode. Its alternate key is account\_id, customer\_id and valid\_from. Returning to an employer creates another episode. A policy can retain origin\_membership\_id and LegacyPolicyAccount records after the person changes employment. An origin membership must match the policy account, and its customer must participate in that policy.
+
+\section*{1.2 Associate, product and contract decisions}
+WritingNumber remains unique within Company. ManagerContract preserves the business identity WritingNumber plus SitCode, Level and IssueDate; because WritingNumber already determines Company, this retains the complete source key. Its optional parent\_contract\_id references the exact historical upper-level contract. Only reporting roots may omit the parent, and cycles are prohibited. SitCode0 models the formal commission chain; side-deal SitCodes select their own chains. A writing authority must be licensed for the applicable state, business line and business date.
+
+AccountAssociate connects a specific manager contract to an account with a dated role. An associate may therefore serve many accounts through different writing authorities, and an account may have several service roles at once. AssociateRelation separately represents broker and recruiter relationships. CommissionBeneficiary is an explicit extension for inherited commission rights, linking an associate to multiple customer recipients with dates and shares.
+
+Product, ProductSeries, ProductPlan and ProductRider describe the catalog. Contract, ContractBenefit and ContractPremium identify issued instances and premium assessments. A benefit may use base-plan coverage or a rider belonging to the contract plan. A premium references one benefit and the manager contract responsible for its sale. Each premium also records sale\_state\_code and a dated AssociateGeography assignment belonging to the selling associate. This supplies explicit evidence for state licensing and a production path independent of the commission parent chain. Keeping the sale attribution below the policy level preserves different sellers when family coverage is added in later years.
+
+PremiumCommission records allocations through the selling associate's SitCode chain. ProductionCredit records a separate allocation to geographic units on the chain captured by the premium's AssociateGeography assignment, with an optional staffed position. The selected hierarchy versions and any assigned position must be applicable on the credit date; an unstaffed geographic chain is representable. Commission percentages are not required to sum to 100 percent of a premium. Production shares total 1 within each reporting level, so the same premium may receive full district and regional credit without an invalid cross-level sum. CommissionBeneficiary transfers the earned associate allocation to successors; it does not multiply the underlying premium.
+
+The geographic hierarchy is represented by dated OrgUnit versions with a required parent type. The chain is Territory, StateOperation, StateOperationDivision, Region and District. StateOperationDivision also references State. OrgPosition holds one associate or one employee as its occupant; territory coordinators use employees and the other source coordinator roles use associates. Role domains preserve state, regional and district distinctions. Parent versions and position validity periods preserve the historical production path.
+
+\section*{1.3 Supporting structures and source ambiguities}
+PolicyDetail, BenefitDetail and PremiumDetail consolidate source subtypes using a parent primary/foreign key and an explicit kind discriminator. Each issued policy has exactly one matching PolicyDetail; AH/LIFE extensions agree with their parent policy kind. LifeFinancial legacy groups are retained within BenefitDetail. Type-specific applicability and equality of discriminators are cross-table constraints. The source does not establish that policy event records are unique by contract alone, so PolicyEvent adds an event identifier and date.
+
+InvoiceDetail uses a stable detail ID and unique invoice/line number; its required contract FK preserves contract-level lines, and an optional premium FK identifies a more specific billed coverage. InvoiceActivity adds a distinct event key. Remittance adds an event ID and amount, allowing repeated payments for the same policy. InvoiceGrouping is interpreted as applying a BillingRemittance allocation to an Invoice, following the visible collapsed association. Matching billing accounts and allocation limits are additional consistency requirements. ContractAdvance retains the policy advance legacy groups; the source supplies no FK connecting it to the associate PayAdvance entity.
+
+CoverageClaim joins a claim to an issued benefit. ClaimParticipant preserves the two source customer roles of claimant and covered participant. Claim participants and notes retain mandatory claim and contract references; an optional CoverageClaim link identifies a specific benefit. When that link is present, the covered participant must have applicable benefit coverage on the claim date. ClaimNote, ClaimEvent and document records add stable event/document identifiers where the original drawing is incomplete. ClaimEvent is interpreted as a coverage-claim event with an optional financial institution. Detailed settlement semantics remain unspecified.
+
+RateTier and RenewalQualifierRate expose only series keys in the source. SeriesRateRule retains their categories and leaves detailed definitions unspecified. No numeric rates, qualification thresholds or rate formulas are inferred. PhoneType and Level retain independent lookup identities. GeoCode is retained as an opaque reference code because its encoding is not defined. The source crosswalk identifies these limitations and the consolidation of administrator, coordinator and contest-scope entities.
+
+Implementation of rules. The database can enforce keys, uniqueness and required fields directly. Checks that span records, such as overlapping periods, reporting cycles or allocation totals, need transaction-level validation. Section 2 shows which relationships support each case.
+
+\section*{2. Verification against the supplied cases}
+For each of the 33 cases on slides 6-9, we identify the records and relationships that represent it. For example, when an employee returns to the same employer, the new membership has its own start date. The original policy still points to the earlier membership. These cases check the logical design. Some rules, such as preventing overlapping memberships, also require enforcement when the database is implemented.
+
+A01 | slide 6 | AccountBilling. Walmart has three scoped routes to the FSA, Life and AH destinations. Each route records its business line.
+
+A02 | slide 6 | AccountBilling. SALARIED and HOURLY routes are independent within each business line; the two classes may reuse the same destination.
+
+A03 | slide 6 | AccountBilling. Keith's, Cliff's and Scott's accounts can all reference one BillingAccount. Keith's own routes can reuse that address across business lines.
+
+A04 | slide 6 | AccountRelation. Two MEMBER\_OF records connect St. Jude's and St. Mary's to the Archdiocese.
+
+A05 | slide 6 | AccountRelation. St. Jude's has GROUPMASTER\_MASTER to the Archdiocese and FLEX\_MASTER to Pepsi during the same period.
+
+A06 | slide 6 | AccountAdmin. Walmart has administrator assignments separately scoped to FSA, Life and AH.
+
+A07 | slide 6 | AccountAdmin. The same administrator ID appears in FSA assignments for several accounts.
+
+A08 | slide 6 | AccountMember. Keith's account has membership episodes for more than one customer.
+
+A09 | slide 6 | AccountMember, Contract. Shannon's Gary's episode ends, a Keith's episode starts, and the existing policy retains its Gary's origin reference.
+
+A10 | slide 6 | AccountMember. Overlapping dates at Gary's and Keith's are valid because non-overlap is scoped to the same account/customer pair.
+
+A11 | slide 6 | AccountMember, Contract. A later return to Gary's creates a new membership ID/start date. Earlier episodes and policy references survive, with at least thirteen months of history.
+
+A12 | slide 6 | AccountAlias. One Gene's account has three original-source records from GroupMaster Columbus, GroupMaster New York and Flex.
+
+A13 | slide 6 | AccountAlias. A fourth alias preserves a duplicate Columbus occurrence with a distinct source\_record\_id; source system alone is not unique.
+
+A14 | slide 6 | Account, Company. Equal normalized account names and addresses with different company codes are accepted; an equal full business key is rejected.
+
+S01 | slide 7 | AccountAssociate. One manager-contract ID occurs on assignments to multiple accounts.
+
+S02 | slide 7 | AccountAssociate, RoleType. Original service, current service, assistant and broker assignments coexist for an account, with separate roles and dates.
+
+S03 | slide 7 | WritingNumber, LicenseWritingNumber. An associate owns several company-qualified writing numbers, each linked to appropriate state/business-line license records.
+
+S04 | slide 7 | ManagerContract. Several SitCodes share a writing number; SitCode0 retains the formal reporting chain.
+
+S05 | slide 7 | ManagerContract, License. Keith's SitCode0 parent chain traverses Cliff, Rob, David and Gerald; SitCodeA traverses Jim, Ken, Pat and Gerald. The AL sale uses valid AL authorization.
+
+S06 | slide 7 | PremiumCommission. Commission rows reference the premium and the manager-contract versions on its applicable SitCode chain.
+
+S07 | slide 7 | ProductionCredit, OrgPosition. Production rows reference the same premium and the applicable geographic positions, independently of the commission rows.
+
+S08 | slide 7 | AssociateRelation. BROKER\_FOR uses directed associate endpoints and supports multiple relationships at each endpoint.
+
+S09 | slide 7 | AssociateRelation. RECRUITED uses its own type and dates, preserving recruiter links separately from broker links.
+
+P01 | slide 8 | ContractBenefit, ContractPremium. One contract has several benefit IDs; each can have multiple premium assessments without overwriting earlier premiums.
+
+P02 | slide 8 | ContractPremium. Year 1 creates Keith's initial coverage and premium with John's selling manager-contract ID.
+
+P03 | slide 8 | ContractBenefit, BenefitParty. Year 2 adds wife coverage to the same contract, links the wife to that benefit, and attributes the new premium to Luis.
+
+P04 | slide 8 | ContractBenefit, BenefitParty. Year 3 adds child coverage to the same contract. Both twins can link to that benefit; its premium identifies Adi while the earlier sales remain.
+
+C01 | slide 9 | Customer, CustomerRelation. Warbucks, son/family and the trust have distinct customer IDs; the trust uses customer\_type TRUST and no person-only birth-date key.
+
+C02 | slide 9 | ContractParty. Warbucks is OWNER and the trust PAYER on the health contract. Warbucks can also be OWNER on a different life contract.
+
+C03 | slide 9 | BenefitParty. Family members link to the health benefit; only the son links to the dread-disease benefit. Coverage is selected per benefit.
+
+C04 | slide 9 | BenefitParty. The son and family also link to benefits on the separate accident contract.
+
+C05 | slide 9 | AccountMember. Dana's has multiple members and Keith also has a simultaneous Scott's membership.
+
+C06 | slide 9 | CommissionBeneficiary. Walt has wife and son recipients, while Dave also has a son-recipient record pointing to the same customer. The mapping is many-to-many.
+
+\section*{2.1 Amendments to the initial blueprint}
+We added stable IDs for entities and events and recorded both ends of each account relationship. Billing routes and administrator assignments now identify the business line they serve. A trust can hold a customer role, and a returning employee can keep more than one membership in the account history. Each sale identifies the applicable manager contract and the issued benefit. CommissionBeneficiary records who receives an associate's share of the commission.
+
+\section*{3. Data dictionary and integrity constraints}
+Notation. PK identifies a primary key and FK identifies a foreign key. The dictionary labels each field as required or optional. The diagrams use a question mark for optional fields. IDs are opaque identifiers. Decimal fields store amounts or shares exactly. The validity dates follow the convention in section 1. Additional unique keys identify business combinations such as company and writing number. The field descriptions in model/model.json retain legacy labels and identify missing definitions and units.
+
+\subsection*{Company}
+Insurance company discriminator, including Columbus and New York.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{company_code} & text / PK & Required\\
+\path{company_name} & text & Required\\
+\path{legacy_company_no} & text & Optional\\
+\bottomrule\end{longtable}
+\subsection*{RoleType}
+Role dictionary qualified by its usage domain.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{role_id} & id / PK & Required\\
+\path{domain} & text & Required\\
+\path{role_code} & text & Required\\
+\path{description} & text & Required\\
+\bottomrule\end{longtable}
+Alternate unique key \path{domain, role_code}.
+\subsection*{Account}
+Canonical employer/group account identified within an insurance company.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{account_id} & id / PK & Required\\
+\path{company_code} & text / FK & Company.company\_code. Required\\
+\path{account_name} & text & Required\\
+\path{account_name2} & text & Required\\
+\path{address1} & text & Required\\
+\path{address2} & text & Required\\
+\path{city} & text & Required\\
+\path{state} & text & Required\\
+\path{postal_code} & text & Required\\
+\path{status} & text & Required\\
+\path{established_on} & date & Required\\
+\path{tax_id_number} & text & Optional\\
+\path{group_number} & text & Optional\\
+\path{legacy_flex_id} & text & Optional\\
+\path{industry_description} & text & Optional\\
+\path{standard_industry_code} & text & Optional\\
+\path{location_phone} & text & Optional\\
+\path{address_information_source} & text & Optional\\
+\path{web_address} & text & Optional\\
+\path{special_handling_code} & text & Optional\\
+\path{disability_offering_tax_status} & text & Optional\\
+\path{data_confidence_level} & text & Optional\\
+\path{dual_company_flag} & boolean & Optional\\
+\path{complex_account_flag} & boolean & Optional\\
+\path{multi_location_account_flag} & boolean & Optional\\
+\path{peo_flag} & boolean & Optional\\
+\path{transit_one_flag} & boolean & Optional\\
+\path{hsa_flag} & boolean & Optional\\
+\path{hra_flag} & boolean & Optional\\
+\path{number_of_employees} & decimal & Optional\\
+\path{annualized_premuim} & decimal & Optional\\
+\path{no_ouststanding_invoices} & decimal & Optional\\
+\path{no_months_inactive} & decimal & Optional\\
+\path{last_bill_count} & decimal & Optional\\
+\path{total_policy_count} & decimal & Optional\\
+\path{pending_annualized_premium} & decimal & Optional\\
+\path{penetration_percentage} & decimal & Optional\\
+\path{no_fsa_participants} & decimal & Optional\\
+\path{number_of_employess_date} & date & Optional\\
+\path{activity_status_date} & date & Optional\\
+\path{plan_year_start_date} & date & Optional\\
+\path{plan_year_end_date} & date & Optional\\
+\path{subsequent_year_start_date} & date & Optional\\
+\path{last_invoice_paid_date} & date & Optional\\
+\path{last_invoice_paid_due_date} & date & Optional\\
+\path{last_invoice_gen_date} & date & Optional\\
+\path{next_invoice_gen_date} & date & Optional\\
+\path{last_service_call_date} & date & Optional\\
+\path{disability_offering_start_date} & date & Optional\\
+\path{scheduled_lapse_date} & date & Optional\\
+\path{percent_by_line_of_business} & text & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{company_code, account_name, account_name2, address1, address2, city, state, postal_code}.
+Business-key text uses canonical normalized values. Optional name/address components use the empty string, never NULL.
+
+Derived balances/counts in the source are reporting expressions over base facts.
+
+\subsection*{BillingAccount}
+Named billing destination shared by accounts.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{billing_account_id} & id / PK & Required\\
+\path{billing_name} & text & Required\\
+\path{geo_code} & text / FK & GeoCode.geo\_code. Optional\\
+\path{org_unit_id} & id / FK & OrgUnit.org\_unit\_id. Optional\\
+\path{address1} & text & Required\\
+\path{address2} & text & Required\\
+\path{city} & text & Required\\
+\path{state} & text & Required\\
+\path{postal_code} & text & Required\\
+\path{status} & text & Required\\
+\path{b_acct_name2} & text & Optional\\
+\path{group_number} & text & Optional\\
+\path{tax_id_number} & text & Optional\\
+\path{web_address} & text & Optional\\
+\path{billing_phone} & text & Optional\\
+\path{special_handling_code} & text & Optional\\
+\path{ftp_site} & text & Optional\\
+\path{online_billing_flag} & boolean & Optional\\
+\path{payroll_processor_flag} & boolean & Optional\\
+\path{change_files_flag} & boolean & Optional\\
+\path{enrollment_file_flag} & boolean & Optional\\
+\path{debit_card_flag} & boolean & Optional\\
+\path{billing_file_flag} & boolean & Optional\\
+\path{activity_status_date} & date & Optional\\
+\path{billing_acct_type_date} & date & Optional\\
+\path{next_visit_date} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{billing_name, address1, address2, city, state, postal_code}.
+\subsection*{AccountBilling}
+Dated billing routing for a business line and employee class.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{routing_id} & id / PK & Required\\
+\path{account_id} & id / FK & Account.account\_id. Required\\
+\path{billing_account_id} & id / FK & BillingAccount.billing\_account\_id. Required\\
+\path{line_of_business} & text / FK & Product.line\_of\_business. Required\\
+\path{employee_class} & text & Required\\
+\path{relationship_type} & text & Required\\
+\path{billing_frequency} & text & Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\path{non_billable_months} & text & Optional\\
+\path{fsa_claims_reimbursement_method} & text & Optional\\
+\path{fsa_plan_type} & text & Optional\\
+\path{specification_code} & text & Optional\\
+\path{account_type} & text & Optional\\
+\path{department_code} & text & Optional\\
+\path{r_code_account_flag} & boolean & Optional\\
+\path{r_code_assoc_flag} & boolean & Optional\\
+\path{r_code_customer_flag} & boolean & Optional\\
+\path{payment_card_flag} & boolean & Optional\\
+\path{fica_exemption_flag} & boolean & Optional\\
+\path{railroad_tax_exemption_flag} & boolean & Optional\\
+\path{high_deductible_medical_payment_plan_flag} & boolean & Optional\\
+\path{medical_health_insurance_flag} & boolean & Optional\\
+\path{single_point_billing_flag} & boolean & Optional\\
+\path{express_reconciliation_flag} & boolean & Optional\\
+\path{enrollment_period_length} & decimal & Optional\\
+\path{fsa_urm_cap} & decimal & Optional\\
+\path{contribution_percentage} & decimal & Optional\\
+\path{fsa_service_fee} & decimal & Optional\\
+\path{grace_period_length} & decimal & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{account_id, billing_account_id, line_of_business, employee_class, relationship_type, valid_from}.
+Employee class is SALARIED, HOURLY, or ALL. ALL applies only where no more-specific active route exists.
+
+At most one effective destination per account/business-line/employee-class/relationship-type. Different purposes may have separate destinations.
+
+\subsection*{AccountRelation}
+Typed and dated relationship between two independently identified accounts.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{relation_id} & id / PK & Required\\
+\path{member_account_id} & id / FK & Account.account\_id. Required\\
+\path{master_account_id} & id / FK & Account.account\_id. Required\\
+\path{relation_type} & text & Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{member_account_id, master_account_id, relation_type, valid_from}.
+Endpoints must differ. A member can have different masters for different relation types.
+
+\subsection*{AccountAlias}
+Immutable source-record evidence linked to the canonical account.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{alias_id} & id / PK & Required\\
+\path{account_id} & id / FK & Account.account\_id. Required\\
+\path{source_system} & text & Required\\
+\path{source_record_id} & text & Required\\
+\path{source_version} & text & Required\\
+\path{original_record} & text & Required\\
+\path{ingested_at} & timestamp & Required\\
+\path{alias_name} & text & Optional\\
+\path{alias_address1} & text & Optional\\
+\path{alias_address2} & text & Optional\\
+\path{alias_city} & text & Optional\\
+\path{alias_state} & text & Optional\\
+\path{alias_zip} & text & Optional\\
+\path{alias_phone} & text & Optional\\
+\path{alias_e_mail_address} & text & Optional\\
+\path{alias_fax} & text & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{source_system, source_record_id, source_version}.
+Retain each physical source record, including duplicates and original unnormalized values.
+
+\subsection*{Administrator}
+Administrator shared across employer and billing-account assignments.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{admin_id} & id / PK & Required\\
+\path{full_name} & text & Required\\
+\path{email} & text & Optional\\
+\path{phone} & text & Optional\\
+\path{address} & text & Optional\\
+\path{admin_last_name} & text & Optional\\
+\path{admin_first_name} & text & Optional\\
+\path{admin_middle_initial} & text & Optional\\
+\path{admin_suffix} & text & Optional\\
+\path{admin_address1} & text & Optional\\
+\path{admin_address2} & text & Optional\\
+\path{admin_city} & text & Optional\\
+\path{admin_state} & text & Optional\\
+\path{admin_zip} & text & Optional\\
+\path{fax_number} & text & Optional\\
+\path{gender} & text & Optional\\
+\bottomrule\end{longtable}
+\subsection*{AccountAdmin}
+Account administrator assignment with service scope.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{assignment_id} & id / PK & Required\\
+\path{account_id} & id / FK & Account.account\_id. Required\\
+\path{admin_id} & id / FK & Administrator.admin\_id. Required\\
+\path{role_id} & id / FK & RoleType.role\_id. Required\\
+\path{line_of_business} & text / FK & Product.line\_of\_business. Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{account_id, admin_id, role_id, line_of_business, valid_from}.
+RoleType.domain must be ACCOUNT\_ADMIN.
+
+\subsection*{BillingAdmin}
+Billing account administrator assignment.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{assignment_id} & id / PK & Required\\
+\path{billing_account_id} & id / FK & BillingAccount.billing\_account\_id. Required\\
+\path{admin_id} & id / FK & Administrator.admin\_id. Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+\subsection*{AccountEligibility}
+Dated account eligibility criterion.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{eligibility_id} & id / PK & Required\\
+\path{account_id} & id / FK & Account.account\_id. Required\\
+\path{description} & text & Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+\subsection*{BillingEligibility}
+Dated billing-account eligibility criterion.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{eligibility_id} & id / PK & Required\\
+\path{billing_account_id} & id / FK & BillingAccount.billing\_account\_id. Required\\
+\path{description} & text & Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+\subsection*{AccountProduct}
+Product line made available through an account.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{offering_id} & id / PK & Required\\
+\path{account_id} & id / FK & Account.account\_id. Required\\
+\path{line_of_business} & text / FK & Product.line\_of\_business. Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{account_id, line_of_business, valid_from}.
+\subsection*{Customer}
+A person or organization/trust that participates in insurance business.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{customer_id} & id / PK & Required\\
+\path{customer_type} & text & Required\\
+\path{display_name} & text & Required\\
+\path{date_of_birth} & date & Optional\\
+\path{tax_identifier} & text & Optional\\
+\path{email} & text & Optional\\
+\path{preferred_language} & text & Optional\\
+\path{cust_last_name} & text & Optional\\
+\path{cust_first_name} & text & Optional\\
+\path{cust_middle_initial} & text & Optional\\
+\path{cust_suffix} & text & Optional\\
+\path{cust_salutation} & text & Optional\\
+\path{gender} & text & Optional\\
+\path{ssn_type} & text & Optional\\
+\path{customer_legacy_id} & text & Optional\\
+\path{withholding_code} & text & Optional\\
+\path{pmr_n_fields} & text & Optional\\
+\path{pmr_y_fields} & text & Optional\\
+\path{start_date} & date & Optional\\
+\path{end_date} & date & Optional\\
+\bottomrule\end{longtable}
+customer\_type is PERSON, TRUST, or ORGANIZATION. Birth date is applicable only to PERSON; names and birth dates are not unique identifiers.
+
+\subsection*{AccountMember}
+One dated employment/membership episode connecting a customer and account.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{membership_id} & id / PK & Required\\
+\path{account_id} & id / FK & Account.account\_id. Required\\
+\path{customer_id} & id / FK & Customer.customer\_id. Required\\
+\path{department} & text & Optional\\
+\path{fsa_contribution} & decimal & Optional\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{account_id, customer_id, valid_from}.
+Episodes for the same account/customer do not overlap; episodes at different employers may overlap.
+
+Preserve at least 13 months of history. Referenced episodes remain addressable while retained policies need them.
+
+\subsection*{CustomerRelation}
+Directed relationship between two customers.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{relation_id} & id / PK & Required\\
+\path{customer_id} & id / FK & Customer.customer\_id. Required\\
+\path{related_customer_id} & id / FK & Customer.customer\_id. Required\\
+\path{relation_type} & text & Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{customer_id, related_customer_id, relation_type, valid_from}.
+Endpoints must differ. Direction is defined by relation\_type, for example parent\_of or trust\_for.
+
+\subsection*{CustomerAddress}
+Dated customer address.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{address_id} & id / PK & Required\\
+\path{customer_id} & id / FK & Customer.customer\_id. Required\\
+\path{address} & text & Required\\
+\path{address_type} & text & Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\path{cust_address1} & text & Optional\\
+\path{cust_address2} & text & Optional\\
+\path{cust_city} & text & Optional\\
+\path{cust_state} & text & Optional\\
+\path{cust_zip} & text & Optional\\
+\path{pmr_z_fields} & text & Optional\\
+\path{annual_start_date} & date & Optional\\
+\path{annual_end_date} & date & Optional\\
+\bottomrule\end{longtable}
+\subsection*{CustomerAlias}
+Original customer record retained after identity consolidation.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{alias_id} & id / PK & Required\\
+\path{customer_id} & id / FK & Customer.customer\_id. Required\\
+\path{source_system} & text & Required\\
+\path{source_record_id} & text & Required\\
+\path{source_version} & text & Required\\
+\path{original_record} & text & Required\\
+\path{alias_last_name} & text & Optional\\
+\path{alias_first_name} & text & Optional\\
+\path{alias_middle_initial} & text & Optional\\
+\path{alias_suffix} & text & Optional\\
+\path{alias_salutation} & text & Optional\\
+\path{aliase_mail_address} & text & Optional\\
+\path{gender} & text & Optional\\
+\path{ssn_tin} & text & Optional\\
+\path{ssn_type} & text & Optional\\
+\path{alias_dob} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{source_system, source_record_id, source_version}.
+\subsection*{CustomerImage}
+Customer document metadata.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{document_id} & id / PK & Required\\
+\path{customer_id} & id / FK & Customer.customer\_id. Required\\
+\path{image_type} & text & Required\\
+\path{file_location} & text & Required\\
+\path{received_on} & date & Required\\
+\bottomrule\end{longtable}
+\subsection*{Associate}
+Sales associate with stable identity independent of name and writing number.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{associate_id} & id / PK & Required\\
+\path{full_name} & text & Required\\
+\path{date_of_birth} & date & Optional\\
+\path{tenure_date} & date & Required\\
+\path{assoc_last_name} & text & Optional\\
+\path{assoc_first_name} & text & Optional\\
+\path{assoc_middle_initial} & text & Optional\\
+\path{assoc_suffix} & text & Optional\\
+\bottomrule\end{longtable}
+\subsection*{AssociateDBA}
+Dated business identity used by an associate.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{dba_id} & id / PK & Required\\
+\path{associate_id} & id / FK & Associate.associate\_id. Required\\
+\path{dba_name} & text & Required\\
+\path{tax_id} & text & Optional\\
+\path{address} & text & Optional\\
+\path{email} & text & Optional\\
+\path{phone} & text & Optional\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\path{consol_assoc_id} & text & Optional\\
+\path{assoc_address1} & text & Optional\\
+\path{assoc_address2} & text & Optional\\
+\path{assoc_city} & text & Optional\\
+\path{assoc_state} & text & Optional\\
+\path{assoc_zip} & text & Optional\\
+\path{description} & text & Optional\\
+\path{national_insurance_id} & text & Optional\\
+\bottomrule\end{longtable}
+\subsection*{WritingNumber}
+Company-qualified writing authority belonging to one associate.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{writing_number_id} & id / PK & Required\\
+\path{company_code} & text / FK & Company.company\_code. Required\\
+\path{writing_number} & text & Required\\
+\path{associate_id} & id / FK & Associate.associate\_id. Required\\
+\path{dba_id} & id / FK & AssociateDBA.dba\_id. Optional\\
+\path{status} & text & Required\\
+\path{issued_on} & date & Required\\
+\path{vested_flag} & boolean & Optional\\
+\path{no_pay_rate_numerator} & decimal & Optional\\
+\path{no_pay_rate_denominator} & decimal & Optional\\
+\path{termination_date} & date & Optional\\
+\path{reinstatement_date} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{company_code, writing_number}.
+If DBA is present it belongs to the same associate.
+
+\subsection*{GovernmentAgency}
+Regulatory agency such as a state department of insurance.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{agency_id} & id / PK & Required\\
+\path{name} & text & Required\\
+\path{state_code} & text / FK & State.state\_code. Optional\\
+\path{contact_details} & text & Optional\\
+\path{address1} & text & Optional\\
+\path{address2} & text & Optional\\
+\path{city} & text & Optional\\
+\path{zip_code} & text & Optional\\
+\path{phone} & text & Optional\\
+\path{contact_name} & text & Optional\\
+\path{contact_e_mail_address} & text & Optional\\
+\bottomrule\end{longtable}
+\subsection*{AgencyDefinition}
+An agency definition used by product or licensing rules.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{definition_id} & id / PK & Required\\
+\path{agency_id} & id / FK & GovernmentAgency.agency\_id. Required\\
+\path{definition} & text & Required\\
+\bottomrule\end{longtable}
+\subsection*{License}
+State and business-line license held by one associate.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{license_id} & id / PK & Required\\
+\path{associate_id} & id / FK & Associate.associate\_id. Required\\
+\path{agency_id} & id / FK & GovernmentAgency.agency\_id. Required\\
+\path{state_code} & text / FK & State.state\_code. Required\\
+\path{line_of_business} & text / FK & Product.line\_of\_business. Required\\
+\path{license_number} & text & Required\\
+\path{issued_on} & date & Required\\
+\path{expires_on} & date & Required\\
+\bottomrule\end{longtable}
+Alternate unique key \path{agency_id, state_code, license_number, line_of_business}.
+expires\_on is later than issued\_on.
+
+\subsection*{LicenseWritingNumber}
+Dated authorization linking a license to a writing number.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{authorization_id} & id / PK & Required\\
+\path{license_id} & id / FK & License.license\_id. Required\\
+\path{writing_number_id} & id / FK & WritingNumber.writing\_number\_id. Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{license_id, writing_number_id, valid_from}.
+Both parents belong to the same associate; valid period lies inside license validity.
+
+\subsection*{ManagerContract}
+A dated writing-number/SitCode/level contract and its commission reporting parent.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{manager_contract_id} & id / PK & Required\\
+\path{writing_number_id} & id / FK & WritingNumber.writing\_number\_id. Required\\
+\path{sit_code} & text & Required\\
+\path{role_id} & id / FK & RoleType.role\_id. Optional\\
+\path{level} & text / FK & Level.level. Required\\
+\path{issue_date} & date & Required\\
+\path{parent_contract_id} & id / FK & ManagerContract.manager\_contract\_id. Optional\\
+\path{org_unit_id} & id / FK & OrgUnit.org\_unit\_id. Required\\
+\path{contract_type} & text & Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\path{commission_code} & text & Optional\\
+\path{contract_sign_date} & date & Optional\\
+\path{contract_process_date} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{writing_number_id, sit_code, level, issue_date}.
+Parent is optional only at the reporting-chain root. Parent links are acyclic and point to the historical contract version applicable during the child period.
+
+Formal SitCode0 and side-deal SitCodes have independently selected parents. A sale requires a valid license for its actual state and business line.
+
+If role\_id is present its domain is ACCOUNT\_ASSOCIATE, corresponding to the shared source AssociateRole lookup. Source direct Associate identity must agree with the Associate derived through WritingNumber.
+
+\subsection*{AccountAssociate}
+Dated account servicing assignment through a specific manager contract.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{assignment_id} & id / PK & Required\\
+\path{account_id} & id / FK & Account.account\_id. Required\\
+\path{manager_contract_id} & id / FK & ManagerContract.manager\_contract\_id. Required\\
+\path{role_id} & id / FK & RoleType.role\_id. Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{account_id, manager_contract_id, role_id, valid_from}.
+RoleType.domain must be ACCOUNT\_ASSOCIATE. Concurrent different roles are permitted.
+
+\subsection*{AssociateService}
+Service event under an account-associate assignment.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{service_id} & id / PK & Required\\
+\path{assignment_id} & id / FK & AccountAssociate.assignment\_id. Required\\
+\path{service_type} & text & Required\\
+\path{service_date} & date & Required\\
+\bottomrule\end{longtable}
+\subsection*{AssociateRelation}
+Typed broker/recruiter relationship between associates.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{relation_id} & id / PK & Required\\
+\path{associate_id} & id / FK & Associate.associate\_id. Required\\
+\path{related_associate_id} & id / FK & Associate.associate\_id. Required\\
+\path{relation_type} & text & Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{associate_id, related_associate_id, relation_type, valid_from}.
+Endpoints differ and relationship direction is explicit.
+
+\subsection*{CommissionBeneficiary}
+Explicit entitlement of a customer to an associate's commission income.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{entitlement_id} & id / PK & Required\\
+\path{associate_id} & id / FK & Associate.associate\_id. Required\\
+\path{customer_id} & id / FK & Customer.customer\_id. Required\\
+\path{share} & decimal & Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{associate_id, customer_id, valid_from}.
+0 < share <= 1. Effective beneficiary shares total 1 when all commission income is assigned. Transfer applies to the associate's allocated commission, not again to the entire premium.
+
+\subsection*{AssociatePhone}
+Typed phone number for an associate.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{phone_id} & id / PK & Required\\
+\path{associate_id} & id / FK & Associate.associate\_id. Required\\
+\path{phone_type} & text / FK & PhoneType.phone\_type. Required\\
+\path{phone_number} & text & Required\\
+\bottomrule\end{longtable}
+\subsection*{Product}
+Line of business at the top of the product catalog.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{line_of_business} & text / PK & Required\\
+\path{description} & text & Required\\
+\bottomrule\end{longtable}
+\subsection*{ProductSeries}
+Named series within one line of business.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{series_id} & id / PK & Required\\
+\path{line_of_business} & text / FK & Product.line\_of\_business. Required\\
+\path{series_name} & text & Required\\
+\path{description} & text & Required\\
+\bottomrule\end{longtable}
+Alternate unique key \path{line_of_business, series_name}.
+\subsection*{ProductPlan}
+Named plan within a product series.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{plan_id} & id / PK & Required\\
+\path{series_id} & id / FK & ProductSeries.series\_id. Required\\
+\path{plan_name} & text & Required\\
+\path{plan_code} & text & Required\\
+\path{description} & text & Required\\
+\path{base_annual_premium} & decimal & Optional\\
+\path{ratebook_location_code} & text & Optional\\
+\path{benefit} & text & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{series_id, plan_name}.
+\subsection*{ProductRider}
+Rider/benefit definition offered by a plan.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{rider_id} & id / PK & Required\\
+\path{plan_id} & id / FK & ProductPlan.plan\_id. Required\\
+\path{rider_name} & text & Required\\
+\path{description} & text & Required\\
+\path{annual_premium} & decimal & Optional\\
+\path{rate_book_location_code} & text & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{plan_id, rider_name}.
+\subsection*{ProductGuideline}
+Guideline for a series or a specific plan rider.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{guideline_id} & id / PK & Required\\
+\path{series_id} & id / FK & ProductSeries.series\_id. Optional\\
+\path{rider_id} & id / FK & ProductRider.rider\_id. Optional\\
+\path{guideline_name} & text & Required\\
+\path{description} & text & Required\\
+\bottomrule\end{longtable}
+Exactly one of series\_id and rider\_id is non-null. Rider guidelines inherit their plan through ProductRider.
+
+\subsection*{SeriesRateRule}
+Series-level rate tier or renewal qualifier rule, with explicitly unspecified source details.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{rule_id} & id / PK & Required\\
+\path{series_id} & id / FK & ProductSeries.series\_id. Required\\
+\path{rule_kind} & text & Required\\
+\path{rule_definition} & text & Optional\\
+\bottomrule\end{longtable}
+rule\_kind is RATE\_TIER or RENEWAL\_QUALIFIER. Source omits numeric rates/conditions; rule\_definition remains unspecified until supplied.
+
+\subsection*{PlanAgency}
+Regulatory association between a plan and agency.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{plan_agency_id} & id / PK & Required\\
+\path{plan_id} & id / FK & ProductPlan.plan\_id. Required\\
+\path{agency_id} & id / FK & GovernmentAgency.agency\_id. Required\\
+\bottomrule\end{longtable}
+Alternate unique key \path{plan_id, agency_id}.
+\subsection*{Contract}
+Issued policy or agreement under a product plan, optionally associated with an employer.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{contract_id} & id / PK & Required\\
+\path{contract_number} & text & Required\\
+\path{plan_id} & id / FK & ProductPlan.plan\_id. Required\\
+\path{individual_company_code} & text / FK & Company.company\_code. Optional\\
+\path{account_id} & id / FK & Account.account\_id. Optional\\
+\path{origin_membership_id} & id / FK & AccountMember.membership\_id. Optional\\
+\path{policy_kind} & text & Required\\
+\path{status} & text & Required\\
+\path{issue_date} & date & Required\\
+\path{billing_method} & text & Required\\
+\path{coverage_type} & text & Optional\\
+\path{suspend_code} & text & Optional\\
+\path{exception_code} & text & Optional\\
+\path{credit_card_no} & text & Optional\\
+\path{card_type} & text & Optional\\
+\path{banking_transit_number} & text & Optional\\
+\path{banking_account_type} & text & Optional\\
+\path{banking_account_number} & text & Optional\\
+\path{valuation_interest_code} & text & Optional\\
+\path{supplemental_benefit_plan} & text & Optional\\
+\path{special_assembly_code} & text & Optional\\
+\path{language} & text & Optional\\
+\path{pmr_dollar_fields} & text & Optional\\
+\path{pmr_g3_fields} & text & Optional\\
+\path{pmr_qa_fields} & text & Optional\\
+\path{pmr_qb_fields} & text & Optional\\
+\path{pmr_qc_fields} & text & Optional\\
+\path{pmr_s_fields} & text & Optional\\
+\path{auto_premium_loan} & boolean & Optional\\
+\path{in_force_flag} & boolean & Optional\\
+\path{modal_premium} & decimal & Optional\\
+\path{premium_payment_limit} & decimal & Optional\\
+\path{substandard_rate} & decimal & Optional\\
+\path{duration} & decimal & Optional\\
+\path{activity_status_date} & date & Optional\\
+\path{expiration_date} & date & Optional\\
+\path{pay_up_date} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{contract_number, plan_id}.
+policy\_kind is AH, LIFE, or FLEX. If origin\_membership\_id exists its account matches account\_id and its customer participates in the contract.
+
+An active contract has at least one benefit and at least one OWNER role. Ending employment does not delete or reparent a policy.
+
+\subsection*{ContractBenefit}
+A particular issued benefit within a contract; distinct from its catalog definition.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{benefit_id} & id / PK & Required\\
+\path{contract_id} & id / FK & Contract.contract\_id. Required\\
+\path{rider_id} & id / FK & ProductRider.rider\_id. Optional\\
+\path{benefit_kind} & text & Required\\
+\path{description} & text & Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\path{policy_count_contribution} & decimal & Optional\\
+\bottomrule\end{longtable}
+A null rider denotes base-plan coverage. When present, rider.plan\_id equals contract.plan\_id.
+
+Multiple insured customers may share one benefit. Each active benefit has at least one premium record and one benefiting-party record.
+
+\subsection*{ContractPremium}
+Premium assessment for one issued benefit, retaining its sale date and attribution.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{premium_id} & id / PK & Required\\
+\path{benefit_id} & id / FK & ContractBenefit.benefit\_id. Required\\
+\path{premium_code} & text & Required\\
+\path{sale_state_code} & text / FK & State.state\_code. Required\\
+\path{geography_assignment_id} & id / FK & AssociateGeography.assignment\_id. Required\\
+\path{annualized_amount} & decimal & Required\\
+\path{app_signed_on} & date & Required\\
+\path{processed_on} & date & Required\\
+\path{selling_contract_id} & id / FK & ManagerContract.manager\_contract\_id. Required\\
+\bottomrule\end{longtable}
+annualized\_amount >= 0. Selling manager contract and license for sale\_state\_code and the product line must be valid on app\_signed\_on. Premium codes may repeat across distinct assessment dates.
+
+The geographic assignment belongs to the selling associate and is effective on app\_signed\_on. It is recorded independently of the selected SitCode commission parent.
+
+\subsection*{ContractParty}
+Dated customer role on a contract, such as owner or payer.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{party_id} & id / PK & Required\\
+\path{contract_id} & id / FK & Contract.contract\_id. Required\\
+\path{customer_id} & id / FK & Customer.customer\_id. Required\\
+\path{role_id} & id / FK & RoleType.role\_id. Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{contract_id, customer_id, role_id, valid_from}.
+RoleType.domain must be CONTRACT\_PARTY. An organization or trust may be a payer.
+
+\subsection*{BenefitParty}
+Customer benefiting from a specific issued coverage.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{benefit_party_id} & id / PK & Required\\
+\path{benefit_id} & id / FK & ContractBenefit.benefit\_id. Required\\
+\path{customer_id} & id / FK & Customer.customer\_id. Required\\
+\path{party_role} & text & Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{benefit_id, customer_id, party_role, valid_from}.
+COVERED\_PARTY denotes the family members called beneficiaries in slide 9; a death-beneficiary role, if used, is distinguished.
+
+\subsection*{PremiumCommission}
+Commission allocation to a particular manager-contract version.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{allocation_id} & id / PK & Required\\
+\path{premium_id} & id / FK & ContractPremium.premium\_id. Required\\
+\path{manager_contract_id} & id / FK & ManagerContract.manager\_contract\_id. Required\\
+\path{commission_rate} & decimal & Required\\
+\path{amount} & decimal & Required\\
+\path{earned_on} & date & Required\\
+\path{pmr_c_fields} & text & Optional\\
+\bottomrule\end{longtable}
+Allocated contracts belong to the selling contract's applicable SitCode chain. Rates need not sum to one because commission is a portion of premium and may include overrides.
+
+\subsection*{ProductionCredit}
+Premium production credit allocated to a historical geographic unit with an optional position.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{credit_id} & id / PK & Required\\
+\path{premium_id} & id / FK & ContractPremium.premium\_id. Required\\
+\path{org_unit_id} & id / FK & OrgUnit.org\_unit\_id. Required\\
+\path{position_id} & id / FK & OrgPosition.position\_id. Optional\\
+\path{split_share} & decimal & Required\\
+\path{credited_on} & date & Required\\
+\bottomrule\end{longtable}
+0 < split\_share <= 1. Shares total 1 within each premium/geographic reporting level at a credit date, not across all hierarchy levels.
+
+The allocated org\_unit\_id is the premium geography assignment unit or an applicable ancestor version, and that chain is valid on credited\_on. An optional position must belong to that exact allocated unit and be valid at the credit date. Unstaffed geographic paths remain representable. Commission-chain membership alone is insufficient.
+
+\subsection*{PolicyDetail}
+Subtype-specific policy attributes, explicitly separating AH, LIFE and FLEX.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{contract_id} & id / PK FK & Contract.contract\_id. Required\\
+\path{kind} & text & Required\\
+\path{principal} & decimal & Optional\\
+\path{interest_rate} & decimal & Optional\\
+\path{cash_value} & decimal & Optional\\
+\path{transit_one_flag} & boolean & Optional\\
+\path{legacy_group_data} & text & Optional\\
+\path{investment_code} & text & Optional\\
+\path{declared_source_code} & text & Optional\\
+\path{interest_type} & text & Optional\\
+\path{billing_code} & text & Optional\\
+\path{legal_last_name} & text & Optional\\
+\path{legal_first_name} & text & Optional\\
+\path{legal_middle_initial} & text & Optional\\
+\path{legal_name_change_reason} & text & Optional\\
+\path{mortality} & text & Optional\\
+\path{pmr_d_fields} & text & Optional\\
+\path{accrued_interest} & decimal & Optional\\
+\path{paid_to_date} & date & Optional\\
+\path{last_activity_date} & date & Optional\\
+\bottomrule\end{longtable}
+kind equals Contract.policy\_kind. Exactly one applicable detail record per issued contract. Life fields apply only to LIFE; transit\_one\_flag applies only to FLEX. Undefined PMR group data is retained verbatim without asserted internal semantics.
+
+\subsection*{BenefitDetail}
+AH/LIFE benefit subtype attributes and legacy financial groups.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{benefit_id} & id / PK FK & ContractBenefit.benefit\_id. Required\\
+\path{kind} & text & Required\\
+\path{legacy_group_data} & text & Optional\\
+\path{pmr_a_ah_fields} & text & Optional\\
+\path{pmr_x_fields} & text & Optional\\
+\path{pmr_a_life_fields} & text & Optional\\
+\path{pmr_r_fields} & text & Optional\\
+\path{pmr_v_fields} & text & Optional\\
+\path{pmr_e_life_fields} & text & Optional\\
+\path{pmr_f_life_fields} & text & Optional\\
+\bottomrule\end{longtable}
+kind agrees with the contract policy kind.
+
+\subsection*{PremiumDetail}
+AH/LIFE premium subtype legacy groups.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{premium_id} & id / PK FK & ContractPremium.premium\_id. Required\\
+\path{kind} & text & Required\\
+\path{legacy_group_data} & text & Optional\\
+\path{pmr_p_ah_fields} & text & Optional\\
+\path{pmr_a_life_fields} & text & Optional\\
+\path{pmr_b_life_fields} & text & Optional\\
+\path{pmr_p_life_fields} & text & Optional\\
+\path{pmr_w_fields} & text & Optional\\
+\bottomrule\end{longtable}
+kind agrees with the contract policy kind.
+
+\subsection*{PolicyEvent}
+Distinct AH/LIFE policy events retaining source group content.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{event_id} & id / PK & Required\\
+\path{contract_id} & id / FK & Contract.contract\_id. Required\\
+\path{event_date} & date & Required\\
+\path{event_kind} & text & Required\\
+\path{legacy_group_data} & text & Optional\\
+\path{pmr_m0_fields} & text & Optional\\
+\path{pmr_m1_fields} & text & Optional\\
+\path{pmr_m2_fields} & text & Optional\\
+\path{pmr_m3_fields} & text & Optional\\
+\path{pmr_m4_fields} & text & Optional\\
+\path{pmr_m5_fields} & text & Optional\\
+\path{pmr_m6_fields} & text & Optional\\
+\path{pmr_m7_fields} & text & Optional\\
+\bottomrule\end{longtable}
+\subsection*{ContractUnderwriting}
+An underwriting review of a contract.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{underwriting_id} & id / PK & Required\\
+\path{contract_id} & id / FK & Contract.contract\_id. Required\\
+\path{underwriter} & text & Required\\
+\path{reviewed_on} & date & Optional\\
+\bottomrule\end{longtable}
+\subsection*{UnderwritingImage}
+Image attached to a specific underwriting review.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{document_id} & id / PK & Required\\
+\path{underwriting_id} & id / FK & ContractUnderwriting.underwriting\_id. Required\\
+\path{image_type} & text & Required\\
+\path{file_location} & text & Required\\
+\path{received_on} & date & Required\\
+\path{karz} & text & Optional\\
+\bottomrule\end{longtable}
+\subsection*{State}
+State reference data.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{state_code} & text / PK & Required\\
+\path{state_name} & text & Required\\
+\bottomrule\end{longtable}
+\subsection*{County}
+County qualified by state.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{county_id} & id / PK & Required\\
+\path{state_code} & text / FK & State.state\_code. Required\\
+\path{county_code} & text & Required\\
+\path{county_name} & text & Required\\
+\bottomrule\end{longtable}
+Alternate unique key \path{state_code, county_code}.
+\subsection*{PostalArea}
+Postal code associated with a county; a ZIP can span counties.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{postal_area_id} & id / PK & Required\\
+\path{county_id} & id / FK & County.county\_id. Required\\
+\path{postal_code} & text & Required\\
+\bottomrule\end{longtable}
+Alternate unique key \path{county_id, postal_code}.
+\subsection*{OrgUnit}
+Dated unit in Territory / StateOperation / StateOperationDivision / Region / District hierarchy.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{org_unit_id} & id / PK & Required\\
+\path{unit_type} & text & Required\\
+\path{unit_name} & text & Required\\
+\path{parent_unit_id} & id / FK & OrgUnit.org\_unit\_id. Optional\\
+\path{state_code} & text / FK & State.state\_code. Optional\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Only TERRITORY has no parent. Required parent types follow TERRITORY > STATE\_OPERATION > STATE\_DIVISION > REGION > DISTRICT.
+
+State is required for STATE\_DIVISION. Child intervals lie within the parent version; parent links are acyclic. Reorganizations create new versions.
+
+\subsection*{RegionPostalArea}
+Postal coverage of a geographic region.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{coverage_id} & id / PK & Required\\
+\path{region_id} & id / FK & OrgUnit.org\_unit\_id. Required\\
+\path{postal_area_id} & id / FK & PostalArea.postal\_area\_id. Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{region_id, postal_area_id, valid_from}.
+region\_id references an OrgUnit of type REGION.
+
+\subsection*{Employee}
+Company employee, used for territory coordinators.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{employee_id} & id / PK & Required\\
+\path{full_name} & text & Required\\
+\path{address} & text & Optional\\
+\path{emp_last_name} & text & Optional\\
+\path{emp_first_name} & text & Optional\\
+\path{emp_middle_inital} & text & Optional\\
+\path{emp_address1} & text & Optional\\
+\path{emp_address2} & text & Optional\\
+\path{emp_city} & text & Optional\\
+\path{emp_state} & text & Optional\\
+\path{emp_zip} & text & Optional\\
+\bottomrule\end{longtable}
+\subsection*{OrgPosition}
+Dated geographic position with exactly one associate or employee occupant.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{position_id} & id / PK & Required\\
+\path{org_unit_id} & id / FK & OrgUnit.org\_unit\_id. Required\\
+\path{role_id} & id / FK & RoleType.role\_id. Required\\
+\path{level} & text / FK & Level.level. Required\\
+\path{associate_id} & id / FK & Associate.associate\_id. Optional\\
+\path{employee_id} & id / FK & Employee.employee\_id. Optional\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Exactly one occupant FK is non-null. Territory coordinator uses Employee; state/regional/district coordinator and ASC use Associate.
+
+RoleType.domain is TERRITORY, STATE, REGION, or DISTRICT and must agree with the assigned unit type. Position period lies inside the OrgUnit version.
+
+\subsection*{PositionAssistant}
+Assistant attached to a dated geographic coordinator position.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{assistant_id} & id / PK & Required\\
+\path{position_id} & id / FK & OrgPosition.position\_id. Required\\
+\path{full_name} & text & Required\\
+\path{phone} & text & Optional\\
+\path{email} & text & Optional\\
+\bottomrule\end{longtable}
+\subsection*{Contest}
+Dated production contest.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{contest_id} & id / PK & Required\\
+\path{contest_name} & text & Required\\
+\path{prize} & text & Required\\
+\path{prize_amount} & decimal & Optional\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+\subsection*{ContestCriterion}
+Criterion and threshold for a contest.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{criterion_id} & id / PK & Required\\
+\path{contest_id} & id / FK & Contest.contest\_id. Required\\
+\path{criterion} & text & Required\\
+\path{threshold} & decimal & Required\\
+\bottomrule\end{longtable}
+\subsection*{ContestScope}
+Geographic scope of a contest.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{scope_id} & id / PK & Required\\
+\path{contest_id} & id / FK & Contest.contest\_id. Required\\
+\path{org_unit_id} & id / FK & OrgUnit.org\_unit\_id. Required\\
+\bottomrule\end{longtable}
+Alternate unique key \path{contest_id, org_unit_id}.
+\subsection*{AssociateContest}
+Associate participation in a contest.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{entry_id} & id / PK & Required\\
+\path{contest_id} & id / FK & Contest.contest\_id. Required\\
+\path{associate_id} & id / FK & Associate.associate\_id. Required\\
+\bottomrule\end{longtable}
+Alternate unique key \path{contest_id, associate_id}.
+\subsection*{Material}
+Sales material catalog.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{material_id} & id / PK & Required\\
+\path{material_name} & text & Required\\
+\path{description} & text & Required\\
+\bottomrule\end{longtable}
+\subsection*{AssociateMaterial}
+Material assigned to an associate.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{assignment_id} & id / PK & Required\\
+\path{associate_id} & id / FK & Associate.associate\_id. Required\\
+\path{material_id} & id / FK & Material.material\_id. Required\\
+\bottomrule\end{longtable}
+Alternate unique key \path{associate_id, material_id}.
+\subsection*{Prospect}
+Sales lead, optionally matched to a canonical account.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{prospect_id} & id / PK & Required\\
+\path{associate_id} & id / FK & Associate.associate\_id. Required\\
+\path{account_id} & id / FK & Account.account\_id. Optional\\
+\path{prospect_name} & text & Required\\
+\path{address} & text & Optional\\
+\path{phone} & text & Optional\\
+\path{contact_date} & date & Required\\
+\path{prospect_address1} & text & Optional\\
+\path{prospect_address2} & text & Optional\\
+\path{prospect_city} & text & Optional\\
+\path{prospect_state} & text & Optional\\
+\path{prospect_zip} & text & Optional\\
+\bottomrule\end{longtable}
+\subsection*{ProspectItem}
+Described item associated with a prospect.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{item_id} & id / PK & Required\\
+\path{prospect_id} & id / FK & Prospect.prospect\_id. Required\\
+\path{item_name} & text & Required\\
+\path{description} & text & Required\\
+\bottomrule\end{longtable}
+\subsection*{PayAdvance}
+Named advance paid to an associate.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{advance_id} & id / PK & Required\\
+\path{associate_id} & id / FK & Associate.associate\_id. Required\\
+\path{advance_name} & text & Required\\
+\path{amount} & decimal & Required\\
+\bottomrule\end{longtable}
+\subsection*{ContractAdvance}
+Contract-specific advance legacy groups whose relationship to associate advances is unspecified.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{contract_id} & id / PK FK & Contract.contract\_id. Required\\
+\path{legacy_group_data} & text & Optional\\
+\path{pmr_g1_fields} & text & Optional\\
+\path{pmr_g2_fields} & text & Optional\\
+\bottomrule\end{longtable}
+The source defines PMR\_G1/G2 groups only. No link to PayAdvance is asserted.
+
+\subsection*{Invoice}
+Invoice issued to a billing account, optionally addressed to a customer.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{invoice_id} & id / PK & Required\\
+\path{invoice_number} & text & Required\\
+\path{billing_account_id} & id / FK & BillingAccount.billing\_account\_id. Required\\
+\path{customer_id} & id / FK & Customer.customer\_id. Optional\\
+\path{issued_on} & date & Required\\
+\path{due_on} & date & Required\\
+\path{paid_on} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{billing_account_id, invoice_number}.
+\subsection*{InvoiceDetail}
+Invoice line for a contract, optionally identifying a premium assessment.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{detail_id} & id / PK & Required\\
+\path{invoice_id} & id / FK & Invoice.invoice\_id. Required\\
+\path{line_number} & integer & Required\\
+\path{contract_id} & id / FK & Contract.contract\_id. Required\\
+\path{premium_id} & id / FK & ContractPremium.premium\_id. Optional\\
+\path{subtotal} & decimal & Required\\
+\path{conversion_pending_flag} & boolean & Optional\\
+\path{paid_ahead_flag} & boolean & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{invoice_id, line_number}.
+If premium\_id is present its benefit belongs to contract\_id. Contract-level invoice lines remain representable.
+
+\subsection*{InvoiceActivity}
+Distinct activity on an invoice line.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{activity_id} & id / PK & Required\\
+\path{detail_id} & id / FK & InvoiceDetail.detail\_id. Required\\
+\path{occurred_at} & timestamp & Required\\
+\path{activity_type} & text & Required\\
+\bottomrule\end{longtable}
+\subsection*{InvoiceGrouping}
+Allocation of a billing-account remittance to an invoice, interpreting the collapsed source association.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{grouping_id} & id / PK & Required\\
+\path{invoice_id} & id / FK & Invoice.invoice\_id. Required\\
+\path{billing_allocation_id} & id / FK & BillingRemittance.allocation\_id. Required\\
+\path{applied_amount} & decimal & Required\\
+\bottomrule\end{longtable}
+Alternate unique key \path{invoice_id, billing_allocation_id}.
+Invoice and remittance allocation must refer to the same billing account. Applied totals cannot exceed allocation or invoice amounts.
+
+\subsection*{FinancialInstitution}
+Financial institution used for a payment or claim event.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{institution_id} & id / PK & Required\\
+\path{institution_name} & text & Required\\
+\path{address} & text & Optional\\
+\path{phone} & text & Optional\\
+\path{fi_address1} & text & Optional\\
+\path{fin_address2} & text & Optional\\
+\path{fin_city} & text & Optional\\
+\path{fin_state} & text & Optional\\
+\path{fin_zip} & text & Optional\\
+\bottomrule\end{longtable}
+\subsection*{Remittance}
+A dated payment against a contract.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{remittance_id} & id / PK & Required\\
+\path{contract_id} & id / FK & Contract.contract\_id. Required\\
+\path{payer_id} & id / FK & Customer.customer\_id. Required\\
+\path{institution_id} & id / FK & FinancialInstitution.institution\_id. Optional\\
+\path{amount} & decimal & Required\\
+\path{payment_method} & text & Required\\
+\path{payment_date} & date & Required\\
+\path{remittance_freq} & text & Optional\\
+\path{remittance_date} & date & Optional\\
+\bottomrule\end{longtable}
+The source omits a unique payment-event key; remittance\_id distinguishes repeated payments. Amount is an explicit design addition.
+
+\subsection*{BillingRemittance}
+Allocation of a remittance to a billing account.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{allocation_id} & id / PK & Required\\
+\path{remittance_id} & id / FK & Remittance.remittance\_id. Required\\
+\path{billing_account_id} & id / FK & BillingAccount.billing\_account\_id. Required\\
+\path{allocated_amount} & decimal & Required\\
+\bottomrule\end{longtable}
+Alternate unique key \path{remittance_id, billing_account_id}.
+Allocated totals do not exceed the remittance amount.
+
+\subsection*{Claim}
+Claim event with settlement status dates.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{claim_id} & id / PK & Required\\
+\path{claim_number} & text & Required\\
+\path{claim_date} & date & Required\\
+\path{settlement_date} & date & Optional\\
+\path{wellness_eligibility_date} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{claim_number}.
+\subsection*{CoverageClaim}
+Specific issued benefit against which a claim is made.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{coverage_claim_id} & id / PK & Required\\
+\path{claim_id} & id / FK & Claim.claim\_id. Required\\
+\path{benefit_id} & id / FK & ContractBenefit.benefit\_id. Required\\
+\bottomrule\end{longtable}
+Alternate unique key \path{claim_id, benefit_id}.
+\subsection*{ClaimParticipant}
+Customer claimant and covered participant for a claim and contract, optionally identifying a benefit.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{participant_id} & id / PK & Required\\
+\path{claim_id} & id / FK & Claim.claim\_id. Required\\
+\path{contract_id} & id / FK & Contract.contract\_id. Required\\
+\path{coverage_claim_id} & id / FK & CoverageClaim.coverage\_claim\_id. Optional\\
+\path{claimant_id} & id / FK & Customer.customer\_id. Required\\
+\path{covered_customer_id} & id / FK & Customer.customer\_id. Required\\
+\bottomrule\end{longtable}
+If coverage\_claim\_id is present it matches claim\_id and contract\_id; the covered customer has applicable BenefitParty coverage on claim\_date. Without a benefit link the record retains the source claim/contract-level scope.
+
+\subsection*{ClaimNote}
+Distinct note on a claim and contract, with an optional benefit link.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{note_id} & id / PK & Required\\
+\path{claim_id} & id / FK & Claim.claim\_id. Required\\
+\path{contract_id} & id / FK & Contract.contract\_id. Required\\
+\path{coverage_claim_id} & id / FK & CoverageClaim.coverage\_claim\_id. Optional\\
+\path{note_text} & text & Required\\
+\path{recorded_on} & date & Required\\
+\bottomrule\end{longtable}
+An optional coverage\_claim\_id must match the same claim and contract.
+
+\subsection*{ClaimEvent}
+Claim processing event, optionally involving a financial institution.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{event_id} & id / PK & Required\\
+\path{coverage_claim_id} & id / FK & CoverageClaim.coverage\_claim\_id. Required\\
+\path{institution_id} & id / FK & FinancialInstitution.institution\_id. Optional\\
+\path{occurred_on} & date & Required\\
+\path{event_type} & text & Required\\
+\bottomrule\end{longtable}
+\subsection*{ClaimImage}
+Claim-level document.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{document_id} & id / PK & Required\\
+\path{claim_id} & id / FK & Claim.claim\_id. Required\\
+\path{document_class} & text & Required\\
+\path{file_location} & text & Required\\
+\path{received_on} & date & Required\\
+\path{image_type} & text & Optional\\
+\path{processed_date} & date & Optional\\
+\bottomrule\end{longtable}
+\subsection*{ClaimantImage}
+Document attached to one claimant/participant record.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{document_id} & id / PK & Required\\
+\path{participant_id} & id / FK & ClaimParticipant.participant\_id. Required\\
+\path{file_location} & text & Required\\
+\path{received_on} & date & Required\\
+\path{date_pending} & date & Optional\\
+\bottomrule\end{longtable}
+\subsection*{Level}
+Organizational level lookup independent of role.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{level} & text / PK & Required\\
+\path{level_name} & text & Required\\
+\path{abbreviation} & text & Required\\
+\bottomrule\end{longtable}
+\subsection*{PhoneType}
+Phone category lookup.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{phone_type} & text / PK & Required\\
+\path{description} & text & Required\\
+\bottomrule\end{longtable}
+\subsection*{GeoCode}
+Geographic code from source; encoding semantics are unspecified.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{geo_code} & text / PK & Required\\
+\bottomrule\end{longtable}
+\subsection*{LegacyPolicyAccount}
+Historical account association retained for legacy policies.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{legacy_link_id} & id / PK & Required\\
+\path{contract_id} & id / FK & Contract.contract\_id. Required\\
+\path{account_id} & id / FK & Account.account\_id. Required\\
+\path{source_system} & text & Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{contract_id, account_id, source_system, valid_from}.
+\subsection*{AssociateGeography}
+Independent dated geographic assignment of a writing associate for production accounting.
+\begin{longtable}{@{}p{0.30\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}\toprule Attribute & Type / key & Reference or optionality\\\midrule\endhead
+\path{assignment_id} & id / PK & Required\\
+\path{associate_id} & id / FK & Associate.associate\_id. Required\\
+\path{org_unit_id} & id / FK & OrgUnit.org\_unit\_id. Required\\
+\path{valid_from} & date & Required\\
+\path{valid_to} & date & Optional\\
+\bottomrule\end{longtable}
+Alternate unique key \path{associate_id, valid_from}.
+An associate has at most one effective production geography assignment at a time. Its period lies within the unit version. Premiums retain the assignment used at sale.
+
+\section*{4. Diagram index and provenance}
+In model/erd.pdf, page 1 shows the full model and pages 2-15 cover individual subjects. The overview is also available as model/erd-overview.pdf.
+
+A01 - Account identity and billing (p. 2). Company, Account, AccountRelation, AccountAlias, BillingAccount, AccountBilling, Product, GeoCode, OrgUnit.
+
+A02 - Administrators and eligibility (p. 3). Account, BillingAccount, Administrator, AccountAdmin, BillingAdmin, AccountEligibility, BillingEligibility, AccountProduct, RoleType, Product.
+
+A03 - Customers and employment history (p. 4). Account, Customer, AccountMember, CustomerRelation, CustomerAddress, CustomerAlias, CustomerImage.
+
+A04 - Associates and licensing (p. 5). Company, Associate, AssociateDBA, WritingNumber, License, LicenseWritingNumber, GovernmentAgency, Product, State.
+
+A05 - Servicing and commission entitlements (p. 6). Account, Associate, WritingNumber, ManagerContract, AccountAssociate, AssociateService, AssociateRelation, Customer, CommissionBeneficiary, AssociatePhone, PhoneType, Level, RoleType.
+
+A06 - Products and regulatory rules (p. 7). Product, ProductSeries, ProductPlan, ProductRider, ProductGuideline, SeriesRateRule, GovernmentAgency, AgencyDefinition, PlanAgency.
+
+A07 - Contracts and covered parties (p. 8). Customer, Contract, ContractBenefit, ContractPremium, ContractParty, BenefitParty, ProductPlan, ProductRider, Account, AccountMember, LegacyPolicyAccount, Company, RoleType.
+
+A08 - Commission and production attribution (p. 9). ContractPremium, ManagerContract, WritingNumber, Associate, PremiumCommission, ProductionCredit, OrgPosition, OrgUnit, AssociateGeography, State.
+
+A09 - Geographic positions (p. 10). OrgUnit, State, County, PostalArea, RegionPostalArea, OrgPosition, Employee, Associate, PositionAssistant, RoleType, Level.
+
+A10 - Policy subtypes and underwriting (p. 11). Contract, ContractBenefit, ContractPremium, PolicyDetail, BenefitDetail, PremiumDetail, PolicyEvent, ContractUnderwriting, UnderwritingImage.
+
+A11 - Contests and sales support (p. 12). Associate, OrgUnit, Contest, ContestCriterion, ContestScope, AssociateContest, Prospect, ProspectItem, Material, AssociateMaterial, Account.
+
+A12 - Invoices (p. 13). BillingAccount, Customer, Contract, ContractPremium, Invoice, InvoiceDetail, InvoiceActivity, InvoiceGrouping, BillingRemittance.
+
+A13 - Remittances and advances (p. 14). Contract, Customer, Associate, BillingAccount, FinancialInstitution, Remittance, BillingRemittance, PayAdvance, ContractAdvance.
+
+A14 - Claims (p. 15). Customer, Contract, ContractBenefit, Claim, CoverageClaim, ClaimParticipant, ClaimNote, ClaimEvent, FinancialInstitution, ClaimImage, ClaimantImage.
+
+Assignment. Jean-Claude Franchitti, Database Systems Project Part I - Modeling, CSCI-GA.2433-001, Fall 2026.
+
+Model source. Enterprise Data Architecture - Project Support Material, official Fall 2026 course Demo Programs archive. Retrieved November 9, 2026 from \url{https://cs.nyu.edu/~jcf/classes/CSCI-GA.2433-001/demos/EDAProjectSupportMaterial.zip}.
+
+\end{document}

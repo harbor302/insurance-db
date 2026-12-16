@@ -1,0 +1,64 @@
+{
+  "overall": "pass",
+  "scope": "Independent read-only source review, standard-library metric recomputation and lineage audit",
+  "checks": {
+    "script_hash_current": true,
+    "all_declared_inputs_match": true,
+    "all_declared_outputs_match": true,
+    "fifteen_unique_urls": true,
+    "five_original_texts_unchanged": true,
+    "raw_fullsummary_lineage": true,
+    "features_equal_original_observations": true,
+    "outcomes_equal_original_observations": true,
+    "disjoint_exhaustive_outer_splits": true,
+    "baseline_is_training_only_mean": true,
+    "each_county_heldout_once": true,
+    "oof_ridge_metrics_recomputed": true,
+    "oof_training_mean_baseline_metrics_recomputed": true,
+    "source_review_scaler_and_alpha_selection_inside_training_fold": true,
+    "source_review_target_not_in_features": true,
+    "text_scope_has_no_heldout_accuracy_claim": true,
+    "integration_actual_business_view_corrected": true,
+    "integration_checks_source_hashes_and_observation_equality": true,
+    "model_card_documents_spatial_and_shared_source_limitations": true
+  },
+  "recomputed_metrics": {
+    "oof_ridge": {
+      "mae_percentage_points": 0.3520350029454632,
+      "rmse_percentage_points": 0.4375068056183374,
+      "r2": 0.8770957332151847
+    },
+    "oof_training_mean_baseline": {
+      "mae_percentage_points": 0.8820302830809751,
+      "rmse_percentage_points": 1.2614974549245113,
+      "r2": -0.02180986554053921
+    }
+  },
+  "source_script_sha256": "cabd05661169a6d2d877218226d0e2e5650ca5774b67ac69064aa683ab3e6c83",
+  "integration_script_sha256": "7a454b709a758ddde0c6bd31ad994a5f5a824133762b5c401082896214d62764",
+  "run_manifest_sha256": "c0776f769ffa8c1471b8908dc5fed96a64eb141cecccf8ec85dddba21071f42d",
+  "findings": [
+    {
+      "id": "I01",
+      "status": "corrected",
+      "initial": "Integration queried nonexistent v_core_business_violations",
+      "resolution": "Root changed to vCoreBusinessViolation; independently confirmed actual deployed schema name."
+    },
+    {
+      "id": "M01",
+      "status": "documented",
+      "note": "Same-year model-based estimates and random county folds do not establish future/geographic/individual validity; model card states this."
+    },
+    {
+      "id": "M02",
+      "status": "nonblocking_traceability_note",
+      "note": "run_manifest excludes objects.csv, canonical text assertion inputs and cloud fallback plan_scope.csv. Preserve full Part2 archive+lake manifest and cloud payload SHA-256; do not claim this manifest alone enumerates every read input."
+    }
+  ],
+  "limits": [
+    "Fresh independent sklearn refit was import-bound and stopped; no independent model refit/reload claimed.",
+    "All saved county MAE/RMSE/R2 metrics were independently recomputed; fold-specific baselines and heldout membership verified.",
+    "NMF formula reviewed in source; joblib reload/reconstruction check belongs to primary ML verifier.",
+    "Cloud and integrated database execution require separate evidence."
+  ]
+}

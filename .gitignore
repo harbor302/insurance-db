@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+part3/reproduced/
+part4/var/
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal

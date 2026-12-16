@@ -1,0 +1,7 @@
+PASS unregistered county rejected
+PASS invalid confidence interval rejected
+PASS SQLite integrity, foreign key, and core business diagnostic checks
+PASS normalized join reconstructs all 310 published observations
+PASS product planning joins return 10 observation rows and resolve 5 document versions
+Lake catalog entries / verified remote object copies: 11 11
+Built baseline.sqlite

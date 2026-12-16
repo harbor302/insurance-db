@@ -1,0 +1,22 @@
+{
+  "status": "pass",
+  "constraints": 175,
+  "composite_constraints": 5,
+  "cardinality_counts": {
+    "1 / 0..N": 143,
+    "0..1 / 0..N": 25,
+    "1 / 0..1": 7
+  },
+  "all_exact_parent_keys_valid": true,
+  "all_nullable_parent_minima_and_child_unique_maxima_match": true,
+  "diagram_constraint_metadata_matches_database": true,
+  "source_database_sha256": "967af6cfe45ee5ca7c785c81371e8ea15368cd4f6081c25405cd55735c96537d",
+  "foreign_keys_connection_default": 0,
+  "note": "Default foreign_keys is off on new SQLite connections; source deployment/refresh/integration explicitly enables it. This is a documented per-connection responsibility, not a persistent file guarantee. The immutable reader reports delete mode internally; database header bytes18/19 are2/2, identifying the persisted WAL format. Actual writable deployment parameters are separately asserted and recorded in second-pass-reproduction.json.",
+  "immutable_reader_journal_mode": "delete",
+  "database_header_write_read_versions": [
+    2,
+    2
+  ],
+  "database_header_wal_format": true
+}

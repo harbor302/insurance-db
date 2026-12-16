@@ -1,0 +1,12 @@
+{
+  "overall": "pass",
+  "manifest_output_files": 32,
+  "documents": 15,
+  "canonical_documents": 5,
+  "document_topic_scores": 75,
+  "county_predictions": 62,
+  "oof_metrics_recomputed": true,
+  "outer_train_test_disjoint": true,
+  "models_reloaded": 2,
+  "graphics_review": "Both figures visually reviewed; readable axes, labels and legends."
+}

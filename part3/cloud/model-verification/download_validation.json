@@ -1,0 +1,13 @@
+{
+  "status": "pass",
+  "exact_submitted_model_hashes_match": true,
+  "verifier_hash_matches": true,
+  "code_cells_executed": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "notebook_errors": 0,
+  "receipt_sha256": "d794106cd9e8c74b676d4b32efdedc8b3a697f1073e009d18837fb2d5850ce0a"
+}

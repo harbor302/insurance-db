@@ -1,0 +1,6 @@
+measure_id,measure_name,category,unit
+BPHIGH,High blood pressure among adults,Health Outcomes,percent
+CSMOKING,Current cigarette smoking among adults,Health Risk Behaviors,percent
+DIABETES,Diagnosed diabetes among adults,Health Outcomes,percent
+LPA,No leisure-time physical activity among adults,Health Risk Behaviors,percent
+OBESITY,Obesity among adults,Health Outcomes,percent

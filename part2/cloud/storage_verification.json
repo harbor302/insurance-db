@@ -1,0 +1,145 @@
+{
+  "provider": "Google Drive",
+  "root_folder_id": "1LIderlTsXOKYc7_61eDIlSraowAyNQSb",
+  "verified_utc": "2026-11-18T18:22:52+00:00",
+  "access": "Owner only (metadata checked for every file and folder)",
+  "verification": "Downloaded original-format bytes and matched file length and SHA-256 to the bundled copy",
+  "files": [
+    {
+      "relative_path": "raw/cdc-places/2025/ny-county-crude-prevalence.csv",
+      "mime_type": "text/csv",
+      "remote_id": "1xNKkRoyzF1MnCjYZJq0AhSi4pTRn5-Cs",
+      "byte_count": 38256,
+      "folder": "cdc-places-2025",
+      "sha256": "b60f60a6e6357eadf7094d086e7d3817d8543d69d21f045405272a59a4828afb"
+    },
+    {
+      "relative_path": "raw/nlm-medlineplus/2026-11-18/benefitsofexercise.xml",
+      "mime_type": "application/xml",
+      "remote_id": "11IcXeY_xG-g0k6srO2JB3onp4GXve-bu",
+      "byte_count": 21674,
+      "folder": "nlm-medlineplus-2026-11-18",
+      "sha256": "7e9f066103de09b004a09a3068f49bb189599a878b36f48f2fea0c7cf6ee15cc"
+    },
+    {
+      "relative_path": "raw/nlm-medlineplus/2026-11-18/diabetestype2.xml",
+      "mime_type": "application/xml",
+      "remote_id": "14izbz9lS8QA2M8fe043QrAdu0LdJAxPW",
+      "byte_count": 20515,
+      "folder": "nlm-medlineplus-2026-11-18",
+      "sha256": "a438320b19c96530a5bc997b56cf87a869b580956161730adde0ed17379e2c91"
+    },
+    {
+      "relative_path": "raw/nlm-medlineplus/2026-11-18/highbloodpressure.xml",
+      "mime_type": "application/xml",
+      "remote_id": "1s-E7CtXd-OasKv2dyMf6ZurcmMOdab3H",
+      "byte_count": 47923,
+      "folder": "nlm-medlineplus-2026-11-18",
+      "sha256": "73c96981d07b22cab4ba78a72aa537b7fae699003f1f52bae4bf5071375c2085"
+    },
+    {
+      "relative_path": "raw/nlm-medlineplus/2026-11-18/obesity.xml",
+      "mime_type": "application/xml",
+      "remote_id": "1tH3PrlgaFI7CUVIRq5JM18xlydv3yfHt",
+      "byte_count": 11503,
+      "folder": "nlm-medlineplus-2026-11-18",
+      "sha256": "9293faf194f6b9483ed29726871c5ba05b2925c89debaffd2486e5b41749fb9c"
+    },
+    {
+      "relative_path": "raw/nlm-medlineplus/2026-11-18/smoking.xml",
+      "mime_type": "application/xml",
+      "remote_id": "12CQ_6eSOtH8c2qSWB3UIi1t_FVWIdJEW",
+      "byte_count": 13074,
+      "folder": "nlm-medlineplus-2026-11-18",
+      "sha256": "f66a5adf8280b4b115716ac7b809f320b88efc4bcb4c3f98f67aead56f43937d"
+    },
+    {
+      "relative_path": "documents/nlm-medlineplus/2026-11-18/benefitsofexercise.txt",
+      "mime_type": "text/plain",
+      "remote_id": "1U7pIj4K_itUWjNF3b8u6XjkTuho6o8TS",
+      "byte_count": 5645,
+      "folder": "documents",
+      "sha256": "e6f763c59299783a5df0d2726f223c5e7f75ebf8f2fc66627d4f6eaa111be440"
+    },
+    {
+      "relative_path": "documents/nlm-medlineplus/2026-11-18/diabetestype2.txt",
+      "mime_type": "text/plain",
+      "remote_id": "14e36XFF_RCK4QfYqKN9uNPeLqKcpVlYL",
+      "byte_count": 4532,
+      "folder": "documents",
+      "sha256": "f17fafd6b8aec280ba37b52b4ffe39b6d3891ec818426a56a0f4891247d5744d"
+    },
+    {
+      "relative_path": "documents/nlm-medlineplus/2026-11-18/highbloodpressure.txt",
+      "mime_type": "text/plain",
+      "remote_id": "1oPiLjq-nPo9l1rgu-bKPV8q5qjhYjevC",
+      "byte_count": 3108,
+      "folder": "documents",
+      "sha256": "d85d4e1b618bcfb3db19b1a104ab41a0a6fb6a211044a0414c2653fcdf4912db"
+    },
+    {
+      "relative_path": "documents/nlm-medlineplus/2026-11-18/obesity.txt",
+      "mime_type": "text/plain",
+      "remote_id": "1EO7zLkuJ2H8o2eGeOG6ISedPi0ZSTa8Q",
+      "byte_count": 3996,
+      "folder": "documents",
+      "sha256": "34028a453902dfadf2b6197317c1677b0352e52c0929da36bb9400f97a2ddb2c"
+    },
+    {
+      "relative_path": "documents/nlm-medlineplus/2026-11-18/smoking.txt",
+      "mime_type": "text/plain",
+      "remote_id": "1M2IyIQiI3eubmxai5DSwDfbfijwt4KWS",
+      "byte_count": 3788,
+      "folder": "documents",
+      "sha256": "c79c67d01f0139acedb44ebefdef1372e37de81aa59b007f9972b2ea4d57fd59"
+    },
+    {
+      "relative_path": "curated/documents.csv",
+      "mime_type": "text/csv",
+      "remote_id": "111IrrQAcQPc4_rVdgDD_pQQiuda4Q2dQ",
+      "byte_count": 867,
+      "folder": "curated",
+      "sha256": "7fc51b7a446487945527398cd1a4c98ae58677e9c3f24254993fef3eb5003570"
+    },
+    {
+      "relative_path": "curated/geographies.csv",
+      "mime_type": "text/csv",
+      "remote_id": "1SO4YeqczLZ4ME3BDB29sXPwFLNpcMK3O",
+      "byte_count": 1109,
+      "folder": "curated",
+      "sha256": "94032bdea2040ac447595ee3bd4cafab9e43c75e58ac35ca201489184cfcbcbd"
+    },
+    {
+      "relative_path": "curated/indicators.csv",
+      "mime_type": "text/csv",
+      "remote_id": "1JuFcTtcmkUx5UqQA5EW8iSmBHwfgXNvy",
+      "byte_count": 379,
+      "folder": "curated",
+      "sha256": "61a8779ef42a48c34541e29725c86039103fa331460a598fb7a6504b839ed3cb"
+    },
+    {
+      "relative_path": "curated/objects.csv",
+      "mime_type": "text/csv",
+      "remote_id": "1ruh5hl2bgTQBF9IkpdNvOMZ7iWsF7g8M",
+      "byte_count": 3567,
+      "folder": "curated",
+      "sha256": "83417609d505c9c5c5533e43cb35629e13e4a5cda02cbd91d8c96d845b6dc847"
+    },
+    {
+      "relative_path": "curated/observations.csv",
+      "mime_type": "text/csv",
+      "remote_id": "1A-6WBzm-qOYtVh7mOcSe0ewPfu00pi_T",
+      "byte_count": 24054,
+      "folder": "curated",
+      "sha256": "026432a656f8807e776dc5f55ce249f33e708ad8b57005109ca97846de8f3682"
+    },
+    {
+      "relative_path": "MANIFEST.sha256",
+      "mime_type": "text/plain",
+      "remote_id": "1q3RcOWSLtEIAw81CZd3e2vAqNe9EG5qm",
+      "byte_count": 1735,
+      "folder": "DMS Part II Insurance Data Lake",
+      "sha256": "7f9d292072bb88bfc2822c6f06f3106ad42e79aa42090a48e4a2a931624f03d6"
+    }
+  ]
+}

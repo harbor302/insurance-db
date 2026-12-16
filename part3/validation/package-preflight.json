@@ -1,0 +1,18 @@
+{
+  "status": "pass",
+  "python": "3.12.16",
+  "sqlite": "3.53.1",
+  "packages": {
+    "numpy": "2.3.5",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.7.2",
+    "matplotlib": "3.10.7",
+    "joblib": "1.5.2"
+  },
+  "input_files": 36,
+  "checked": "Freshly extracted submission with reviewed final programs, followed by the entire run_all.py pipeline",
+  "full_pipeline_completed": true,
+  "executed_stages": 6,
+  "input_unchanged": true,
+  "completed_utc": "2026-12-03T19:44:44.514643+00:00"
+}

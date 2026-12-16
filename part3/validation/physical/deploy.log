@@ -1,0 +1,79 @@
+{
+  "status": "pass",
+  "counts": {
+    "inherited_tables": 104,
+    "deployed_tables": 106,
+    "added_indexes": 3,
+    "summary_rows": 5,
+    "source_observations": 310,
+    "counties": 62,
+    "text_documents": 5,
+    "fixture_cases": 37,
+    "negative_ddl_checks": 10,
+    "diagnostic_mutations": 3
+  },
+  "benchmark": {
+    "county_measure_ranking": {
+      "sql": "SELECT county_fips, source_object_id, prevalence_pct,\n lower_ci_pct, upper_ci_pct FROM LakeObservation WHERE measure_id = ?\n ORDER BY prevalence_pct DESC, county_fips, source_object_id LIMIT 20",
+      "parameters": [
+        "DIABETES"
+      ],
+      "before": {
+        "median_ms": 1.591375,
+        "min_ms": 1.426708,
+        "max_ms": 2.278958,
+        "repetitions": 31,
+        "rows": 20,
+        "result_sha256": "416a523a37ea1103cd70c1d14a5177d24795da9b264f1c6e43bd20783f0c2122",
+        "query_plan": [
+          "SEARCH LakeObservation USING INDEX lake_observation_by_county_measure (ANY(county_fips) AND measure_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY"
+        ]
+      },
+      "after": {
+        "median_ms": 0.01075,
+        "min_ms": 0.010375,
+        "max_ms": 0.015166,
+        "repetitions": 31,
+        "rows": 20,
+        "result_sha256": "416a523a37ea1103cd70c1d14a5177d24795da9b264f1c6e43bd20783f0c2122",
+        "query_plan": [
+          "SEARCH LakeObservation USING COVERING INDEX p3_observation_measure_rank (measure_id=?)"
+        ]
+      },
+      "observed_median_ratio_before_over_after": 148.03488372093025
+    },
+    "open_invoice_due": {
+      "sql": "SELECT invoice_id, due_on FROM Invoice\n WHERE billing_account_id = ? AND paid_on IS NULL AND due_on BETWEEN ? AND ?\n ORDER BY due_on, invoice_id",
+      "parameters": [
+        "BILL_CORE",
+        "2025-06-01",
+        "2025-06-30"
+      ],
+      "before": {
+        "median_ms": 6.706042,
+        "min_ms": 6.243417,
+        "max_ms": 7.426584,
+        "repetitions": 31,
+        "rows": 330,
+        "result_sha256": "ce1aa90d32727d0acbaba45757935c33650060915ce98549c67dcb4f95eaaaa4",
+        "query_plan": [
+          "SEARCH Invoice USING INDEX sqlite_autoindex_Invoice_2 (billing_account_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY"
+        ]
+      },
+      "after": {
+        "median_ms": 0.069458,
+        "min_ms": 0.0665,
+        "max_ms": 0.072917,
+        "repetitions": 31,
+        "rows": 330,
+        "result_sha256": "ce1aa90d32727d0acbaba45757935c33650060915ce98549c67dcb4f95eaaaa4",
+        "query_plan": [
+          "SEARCH Invoice USING INDEX p3_invoice_open_due (billing_account_id=? AND due_on>? AND due_on<?)"
+        ]
+      },
+      "observed_median_ratio_before_over_after": 96.54815859944138
+    }
+  }
+}

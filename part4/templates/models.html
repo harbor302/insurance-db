@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Model history{% endblock %}
+{% block content %}
+{% set run = state.current_run %}
+<h1>Model history</h1>
+<p>Current model &nbsp; {{ run.run_id }} &nbsp; | &nbsp; Published edition {{ state.latest_publication.sequence }} &nbsp; {{ state.latest_publication.run_id }}</p>
+<div class="scroll">
+  <table>
+    <thead><tr><th>Run</th><th class="num">Docs</th><th class="num">Features</th><th class="num">Topics</th><th class="num">Relative error</th><th>Checks</th></tr></thead>
+    <tbody>
+      {% for r in state.runs %}
+        <tr>
+          <td>{{ r.run_id }}</td><td class="num">{{ r.document_count }}</td>
+          <td class="num">{{ r.metrics.vocabulary_features }}</td><td class="num">{{ r.metrics.topics }}</td>
+          <td class="num">{{ '%.4f'|format(r.metrics.relative_training_reconstruction_error) }}</td>
+          <td>{{ r.metrics.quality_status|capitalize }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="note">Relative error measures how closely the topics reconstruct the training data.</p>
+
+<h2>Leading topics for {{ run.run_id }}</h2>
+<table>
+  <thead><tr><th>Topic</th><th>Top terms</th><th class="num">Documents</th></tr></thead>
+  <tbody>
+    {% for topic in run.topics %}
+      <tr>
+        <td>{{ topic.topic_id }}</td><td>{{ topic.words[:4]|join(', ') }}</td>
+        <td class="num">{{ state.counts[topic.topic_id] }}</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

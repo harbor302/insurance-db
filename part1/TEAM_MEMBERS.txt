@@ -1,0 +1,9 @@
+Database Systems Project Part I - Modeling
+
+Name: Yuhan Ma
+NetID: ym3447
+Email: ym3447@nyu.edu
+
+Name: Harbor Liu
+NetID: hl6597
+Email: hl6597@nyu.edu

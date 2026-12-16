@@ -1,0 +1,30 @@
+{
+  "status": "structural_pass_visual_pending",
+  "database_sha256": "967af6cfe45ee5ca7c785c81371e8ea15368cd4f6081c25405cd55735c96537d",
+  "database_unchanged": true,
+  "complete": {
+    "tables": 112,
+    "foreign_keys": 175,
+    "composite_foreign_keys": 5,
+    "key_fields": 280,
+    "node_set_match": true,
+    "edge_constraint_set_match": true,
+    "all_parent_keys_complete": true,
+    "no_entity_box_overlap": true,
+    "pdf_sha256": "7087c23801721389b763a38583f686076282a853a22199ef5246d38125cbe926",
+    "pdf_geometry_bounds": "0,0,2323.5,5514.3"
+  },
+  "analytics": {
+    "tables": 9,
+    "foreign_keys": 8,
+    "composite_foreign_keys": 3,
+    "key_fields": 21,
+    "node_set_match": true,
+    "edge_constraint_set_match": true,
+    "all_parent_keys_complete": true,
+    "no_entity_box_overlap": true,
+    "pdf_sha256": "a6d091e11d0d4364e5be72f766fae8f47ebacb2f50a8b73f95c9759d53fe51cb",
+    "pdf_geometry_bounds": "0,0,944.5,491.75"
+  },
+  "legend": "Edge P/C denotes parents per child and children per parent respectively; central label belongs to its exact FK edge. Composite column labels supplement all key fields shown in boxes."
+}

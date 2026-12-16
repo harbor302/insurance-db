@@ -1,0 +1,3 @@
+plan_id,run_id,source_object_id,county_fips,measure_id,outer_fold,observed_pct,oof_prediction_pct,oof_baseline_pct,lower_ci_pct,upper_ci_pct
+PLAN_AH,county-ridge-v1,cdc-places-ny-2025,36047,DIABETES,1,12.0,10.657883962605558,11.142857142857146,10.5,13.4
+PLAN_AH,county-ridge-v1,cdc-places-ny-2025,36061,DIABETES,4,8.9,9.085080506641546,11.276000000000002,7.9,10.0

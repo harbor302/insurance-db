@@ -1,0 +1,31 @@
+{
+  "status": "pass",
+  "source_files_sha256": {
+    "part3/physical/deploy.py": "33b7274309388f7d912ede614d9c2ec1b805f28ede35777cdc65abdd4600d659",
+    "part3/physical/test_refresh.py": "0a599406850f8ff8bce5c2663c14ed9cb79f6bf8af817c315893bad4b105d0f1",
+    "part3/physical/refresh_summary.py": "cdeb2a665136b8891a53c14886f0207551e000a13c9be5f0ae5b4d2a1c64483e",
+    "part3/physical/render_physical.py": "93c274a73c09cf46514656ea03594029844b0c8542186dca94e8db04b54575e5"
+  },
+  "counts": {
+    "inherited_tables": 104,
+    "deployed_tables": 106,
+    "added_indexes": 3,
+    "summary_rows": 5,
+    "source_observations": 310,
+    "counties": 62,
+    "text_documents": 5,
+    "fixture_cases": 37,
+    "negative_ddl_checks": 10,
+    "diagnostic_mutations": 3
+  },
+  "runtime_settings": {
+    "foreign_keys": 1,
+    "journal_mode": "wal",
+    "synchronous": 2
+  },
+  "atomic_database_publication": true,
+  "integrity": "ok",
+  "foreign_key_check": 0,
+  "business_violations": 0,
+  "delivered_database_unchanged": true
+}

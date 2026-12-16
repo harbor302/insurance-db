@@ -1,0 +1,6 @@
+document_id,measure_id,title,source_url,source_version,raw_object_id,text_object_id
+nlm-highbloodpressure,BPHIGH,High Blood Pressure,https://medlineplus.gov/highbloodpressure.html,MedlinePlus snapshot 2026-11-18,nlm-highbloodpressure-xml,nlm-highbloodpressure-txt
+nlm-smoking,CSMOKING,Smoking,https://medlineplus.gov/smoking.html,MedlinePlus snapshot 2026-11-18,nlm-smoking-xml,nlm-smoking-txt
+nlm-diabetestype2,DIABETES,Diabetes Type 2,https://medlineplus.gov/diabetestype2.html,MedlinePlus snapshot 2026-11-18,nlm-diabetestype2-xml,nlm-diabetestype2-txt
+nlm-benefitsofexercise,LPA,Benefits of Exercise,https://medlineplus.gov/benefitsofexercise.html,MedlinePlus snapshot 2026-11-18,nlm-benefitsofexercise-xml,nlm-benefitsofexercise-txt
+nlm-obesity,OBESITY,Obesity,https://medlineplus.gov/obesity.html,MedlinePlus snapshot 2026-11-18,nlm-obesity-xml,nlm-obesity-txt

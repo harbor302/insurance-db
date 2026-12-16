@@ -1,0 +1,39 @@
+{% set reviewer = session.get('role') == 'reviewer' %}
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ session['csrf'] }}">{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Health plan{% endblock %} | Insurance Project</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
+  <script defer src="{{ url_for('static', filename='site.js') }}"></script>
+</head>
+<body>
+  <header>
+    <nav>
+      <strong>Insurance Project</strong>
+      {% if reviewer %}
+        <a href="/review" class="{{ 'active' if request.endpoint in ('review', 'source', 'decision') }}">Review desk</a>
+        <a href="/models" class="{{ 'active' if request.endpoint == 'model' }}">Model history</a>
+      {% else %}
+        <a href="/" class="{{ 'active' if request.endpoint in ('member', 'quote') }}">Health plan</a>
+        <a href="/policies" class="{{ 'active' if request.endpoint in ('history', 'policy') }}">My policies</a>
+      {% endif %}
+      <form method="post" action="/workspace">
+        {{ csrf() }}
+        <button name="role" value="{{ 'member' if reviewer else 'reviewer' }}">
+          Switch to {{ 'member' if reviewer else 'reviewer' }}
+        </button>
+      </form>
+    </nav>
+  </header>
+  <main>
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="message {{ category }}" role="status">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>Database Systems · Part IV &nbsp; | &nbsp; Simulated policies and rates</footer>
+</body>
+</html>

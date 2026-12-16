@@ -1,0 +1,21 @@
+{
+  "status": "pass",
+  "provider": "Google Colab",
+  "notebook_url": "https://colab.research.google.com/drive/1F1jVBaLz-UxjcA9sU6ybsiPfaWhteI96",
+  "notebook_name": "ma_liu_p3_model_verification.ipynb",
+  "runtime": "Free standard CPU, Google Compute Engine backend",
+  "purpose": "Reload and verify the exact submitted local model artifact bytes; no retraining",
+  "data_uploaded": "Public NLM summaries, county aggregates, generated models/results, verifier and pinned requirements; no policyholder data or credentials",
+  "verification_started_utc": "2026-12-03T16:42:33.451739+00:00",
+  "verification_finished_utc": "2026-12-03T16:42:35.213681+00:00",
+  "shutdown_observed": "Runtime > Disconnect and delete runtime > Yes; Reconnect button visible",
+  "shutdown_recorded_utc": "2026-12-03T16:45:48.962273+00:00",
+  "downloads_verified_before_shutdown": true,
+  "screenshots": {
+    "evidence/connected-completed.jpg": "6a1413a3ee05fac82de74dc1c447633928488fb72fc8813f82d04fe89c85125a",
+    "evidence/runtime-released.jpg": "5f9c3202fa1adaac81d6f3135c8277fce174028bf0ef6969d3e5e20e003e7df5",
+    "evidence/verification-completed.jpg": "88539c14c5291f8f5a5c8e89e8c6481d18e80e0c635e8a0b714d01c197d7ff0d"
+  },
+  "executed_notebook": "executed_verification.ipynb",
+  "receipt": "verification_receipt.json"
+}

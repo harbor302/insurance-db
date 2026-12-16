@@ -1,0 +1,34 @@
+// Name: Yuhan Ma
+// NetID: ym3447
+digraph Workflow {
+  graph [rankdir=TB, bgcolor="white", pad=0.2, nodesep=0.25, ranksep=0.32, fontname="Helvetica", label="Quote-to-policy workflow (application design)\nName: Yuhan Ma | NetID: ym3447 | Harbor Liu: hl6597", labelloc=t, fontsize=16];
+  node [shape=box, style="rounded,filled", fillcolor="#EFF5FA", color="#45627A", fontname="Helvetica", fontsize=10, margin="0.13,0.08"];
+  edge [fontname="Helvetica", fontsize=9, color="#45627A", arrowsize=0.7];
+  request [label="Customer / associate\nRequest coverage and identify parties"];
+  inputs [label="Quote service\nSelect plan/riders; validate inputs and authority"];
+  ready [shape=diamond, style=filled, fillcolor="#FFF2CC", label="Complete and\neligible?"];
+  info [label="Customer\nSupply or correct information"];
+  review [label="Approved rating rules\nPrepare versioned offer; route exceptions"];
+  uw [shape=diamond, style=filled, fillcolor="#FFF2CC", label="Underwriting\napproved?"];
+  decline [label="Declined / abandoned\nRetain reviewed reason", fillcolor="#FBE8E6"];
+  offer [label="Customer\nReview coverage, premium, terms and expiry"];
+  accept [shape=diamond, style=filled, fillcolor="#FFF2CC", label="Accepted while\nvalid?"];
+  reprice [label="Expired or changed\nCreate new offer version", fillcolor="#FFF2CC"];
+  authorize [label="Policy service\nRevalidate; authorize required payment"];
+  payment [shape=diamond, style=filled, fillcolor="#FFF2CC", label="Final checks\npass?"];
+  retry [label="Correct / retry / withdraw\nNo policy issued", fillcolor="#FFF2CC"];
+  commit [label="Policy service: one DB transaction\nClaim idempotency key; create policy aggregate\nValidate constraints; commit issuance"];
+  deliver [label="Post-commit: policy is issued\nDeliver documents; settle payment; retry safely"];
+  done [label="Customer policy access\nOne policy ID for the accepted offer", fillcolor="#E1F1E6"];
+  request->inputs->ready;
+  ready->info [label="missing information",style=dashed]; info->inputs;
+  ready->review [label="yes"];
+  ready->decline [label="unavailable",style=dashed];
+  review->uw;uw->info [label="more evidence",style=dashed];uw->decline [label="no",style=dashed];uw->offer [label="yes / no exception"];
+  offer->accept;accept->reprice [label="expired / revised",style=dashed];reprice->inputs [style=dashed];accept->decline [label="withdraw",style=dashed];accept->authorize [label="yes"];
+  authorize->payment;payment->retry [label="no",style=dashed];retry->authorize [label="retry",style=dashed];payment->commit [label="yes"];
+  commit->retry [label="rollback; void authorization",style=dashed];commit->deliver [label="commit succeeds"];
+  deliver->done;deliver->deliver [label="delivery retry",style=dashed];
+  note [shape=note, fillcolor="#F5F5F5", color="#888888", fontsize=9, label="Workflow ledger, rating service and outbox are proposed.\nNo quote application implementation is required.\nPublic-health ML supports planning, not individual pricing."];
+  done->note [style=invis];
+}

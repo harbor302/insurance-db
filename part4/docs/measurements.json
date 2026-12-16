@@ -1,0 +1,126 @@
+{
+  "environment": {
+    "python": "3.12.12",
+    "sqlite": "3.50.4",
+    "sqlalchemy": "2.0.59",
+    "os": "Darwin",
+    "machine": "arm64"
+  },
+  "methods": {
+    "list_warm_timing_trials_per_variant": 9,
+    "index_warm_timing_trials_per_variant": 101
+  },
+  "policy_list": [
+    {
+      "issued_policies": 1,
+      "lazy": {
+        "selects": 2,
+        "median_ms": 0.214375
+      },
+      "select_in": {
+        "selects": 2,
+        "median_ms": 0.243084
+      },
+      "projection": {
+        "selects": 1,
+        "median_ms": 0.108959
+      },
+      "list_fields_and_order_match": true
+    },
+    {
+      "issued_policies": 16,
+      "lazy": {
+        "selects": 17,
+        "median_ms": 1.227709
+      },
+      "select_in": {
+        "selects": 2,
+        "median_ms": 0.485209
+      },
+      "projection": {
+        "selects": 1,
+        "median_ms": 0.129375
+      },
+      "list_fields_and_order_match": true
+    },
+    {
+      "issued_policies": 64,
+      "lazy": {
+        "selects": 65,
+        "median_ms": 4.329292
+      },
+      "select_in": {
+        "selects": 2,
+        "median_ms": 1.152083
+      },
+      "projection": {
+        "selects": 1,
+        "median_ms": 0.183
+      },
+      "list_fields_and_order_match": true
+    },
+    {
+      "issued_policies": 256,
+      "lazy": {
+        "selects": 257,
+        "median_ms": 16.994375
+      },
+      "select_in": {
+        "selects": 2,
+        "median_ms": 3.983625
+      },
+      "projection": {
+        "selects": 1,
+        "median_ms": 0.415542
+      },
+      "list_fields_and_order_match": true
+    }
+  ],
+  "index_comparison": {
+    "issued_policies": 256,
+    "point_lookup_quote_by_contract_id": {
+      "matching_result_rows": 1,
+      "index_available": {
+        "sql": "SELECT \"Contract\".contract_id, \"Contract\".contract_number, \"Contract\".plan_id, \"Contract\".individual_company_code, \"Contract\".policy_kind, \"Contract\".status, \"Contract\".issue_date, \"Contract\".billing_method, \"Contract\".in_force_flag, \"P4Quote\".quote_id, \"P4Quote\".request_id, \"P4Quote\".replaced_by, \"P4Quote\".plan_id AS plan_id_1, \"P4Quote\".plan_name, \"P4Quote\".status AS status_1, \"P4Quote\".currency, \"P4Quote\".base_annual_cents, \"P4Quote\".annual_total_cents, \"P4Quote\".rate_version, \"P4Quote\".terms_version, \"P4Quote\".terms_text, \"P4Quote\".created_at, \"P4Quote\".expires_at, \"P4Quote\".accepted_at, \"P4Quote\".publication_id, \"P4Quote\".owner_id, \"P4Quote\".payer_id, \"P4Quote\".covered_id, \"P4Quote\".sale_state_code, \"P4Quote\".company_code, \"P4Quote\".selling_contract_id, \"P4Quote\".geography_id, \"P4Quote\".contract_id AS contract_id_1 FROM \"Contract\" JOIN \"P4Quote\" ON \"P4Quote\".contract_id = \"Contract\".contract_id WHERE \"Contract\".contract_id = ? AND \"P4Quote\".owner_id = ?",
+        "plan": [
+          "SEARCH P4Quote USING INDEX sqlite_autoindex_P4Quote_3 (contract_id=?)",
+          "SEARCH Contract USING INDEX sqlite_autoindex_Contract_1 (contract_id=?)"
+        ],
+        "median_ms": 0.019375
+      },
+      "explicit_index_disabled": {
+        "sql": "SELECT \"Contract\".contract_id, \"Contract\".contract_number, \"Contract\".plan_id, \"Contract\".individual_company_code, \"Contract\".policy_kind, \"Contract\".status, \"Contract\".issue_date, \"Contract\".billing_method, \"Contract\".in_force_flag, \"P4Quote\".quote_id, \"P4Quote\".request_id, \"P4Quote\".replaced_by, \"P4Quote\".plan_id AS plan_id_1, \"P4Quote\".plan_name, \"P4Quote\".status AS status_1, \"P4Quote\".currency, \"P4Quote\".base_annual_cents, \"P4Quote\".annual_total_cents, \"P4Quote\".rate_version, \"P4Quote\".terms_version, \"P4Quote\".terms_text, \"P4Quote\".created_at, \"P4Quote\".expires_at, \"P4Quote\".accepted_at, \"P4Quote\".publication_id, \"P4Quote\".owner_id, \"P4Quote\".payer_id, \"P4Quote\".covered_id, \"P4Quote\".sale_state_code, \"P4Quote\".company_code, \"P4Quote\".selling_contract_id, \"P4Quote\".geography_id, \"P4Quote\".contract_id AS contract_id_1 FROM \"Contract\" JOIN \"P4Quote\" NOT INDEXED ON \"P4Quote\".contract_id = \"Contract\".contract_id WHERE \"Contract\".contract_id = ? AND \"P4Quote\".owner_id = ?",
+        "plan": [
+          "SEARCH Contract USING INDEX sqlite_autoindex_Contract_1 (contract_id=?)",
+          "SCAN P4Quote"
+        ],
+        "median_ms": 0.033583
+      }
+    },
+    "list_select_in_riders_by_quote_id": {
+      "matching_result_rows": 512,
+      "index_available": {
+        "sql": "SELECT \"P4QuoteRider\".quote_id AS \"P4QuoteRider_quote_id\", \"P4QuoteRider\".rider_id AS \"P4QuoteRider_rider_id\", \"P4QuoteRider\".name AS \"P4QuoteRider_name\", \"P4QuoteRider\".annual_cents AS \"P4QuoteRider_annual_cents\" FROM \"P4QuoteRider\" WHERE \"P4QuoteRider\".quote_id IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ORDER BY \"P4QuoteRider\".rider_id",
+        "plan": [
+          "SEARCH P4QuoteRider USING INDEX sqlite_autoindex_P4QuoteRider_1 (quote_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        "median_ms": 0.285833
+      },
+      "explicit_index_disabled": {
+        "sql": "SELECT \"P4QuoteRider\".quote_id AS \"P4QuoteRider_quote_id\", \"P4QuoteRider\".rider_id AS \"P4QuoteRider_rider_id\", \"P4QuoteRider\".name AS \"P4QuoteRider_name\", \"P4QuoteRider\".annual_cents AS \"P4QuoteRider_annual_cents\" FROM \"P4QuoteRider\" NOT INDEXED WHERE \"P4QuoteRider\".quote_id IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ORDER BY \"P4QuoteRider\".rider_id",
+        "plan": [
+          "SCAN P4QuoteRider",
+          "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        "median_ms": 0.287791
+      }
+    }
+  },
+  "integrity": {
+    "sqlite": "ok",
+    "foreign_key_violations": 0,
+    "business_violations": 0
+  },
+  "workload": "Issued policies only. Each policy has two riders. Each read uses a fresh session and a warm cache."
+}

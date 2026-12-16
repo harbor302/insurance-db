@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Review desk{% endblock %}
+{% block content %}
+<h1>Review desk</h1>
+<p><strong>Example Health · Edition {{ live.sequence }}</strong> &nbsp; {{ live.articles|map(attribute='title')|join(', ') }}</p>
+<details id="new-source" {{ 'open' if not current or request.endpoint == 'source' }}>
+  <summary>Add source</summary>
+  <form method="post" action="/review/sources" id="ingest">
+    {{ csrf() }}
+    <button type="button" class="secondary" id="fill">Use example</button>
+    <label>Title<input name="title" value="{{ request.form.get('title', '') }}" required maxlength="160"></label>
+    <label>Source URL or local identifier<input name="source" value="{{ request.form.get('source', '') }}" required maxlength="500" placeholder="https://… or local:resource-name"></label>
+    <label>Source text<textarea name="body" rows="5" required maxlength="60000" placeholder="At least 20 words of plain text">{{ request.form.get('body', '') }}</textarea></label>
+    <button>Train and review</button>
+  </form>
+  <template id="sample">{{ sample }}</template>
+</details>
+
+{% if current %}
+  {% set focus = current.input_document %}
+  <section id="proposal">
+    <h2>Proposed reading</h2>
+    <p>{{ current.run_id }} · {{ current.status|capitalize }} · {{ focus.topic_id }} ({{ focus.topic_words[:3]|join(', ') }})</p>
+    {% if current.suggestions %}
+      <table>
+        <thead><tr><th>Article</th><th>Type</th><th class="num">Match score</th></tr></thead>
+        <tbody>
+          {% for article in current.suggestions %}
+            <tr>
+              <td>
+                <details>
+                  <summary>{{ article.title }}</summary>
+                  <p class="article">{{ article.body|urlize(target='_blank', rel='noopener noreferrer') }}</p>
+                  <p class="note">{{ article.source }}</p>
+                </details>
+              </td>
+              <td>{{ 'New text' if loop.first else 'Related' }}</td>
+              <td class="num">{{ '—' if loop.first else '%.4f'|format(article.similarity) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <details><summary>Scoring method</summary><p>{{ current.ranking_method }}</p></details>
+    {% else %}
+      <p>{{ focus.title }} · No matches met the thresholds.</p>
+      <details><summary>Source excerpt</summary><p>{{ focus.excerpt }}</p></details>
+    {% endif %}
+    {% if current.status == 'superseded' %}
+      <p>This source has a newer revision. Open it in Review history.</p>
+    {% elif current.status == 'pending' %}
+      <form method="post" action="{{ url_for('decision',review_id=current.review_id) }}" id="decision">
+        {{ csrf() }}
+        <label>Decision reason<input name="reason" value="{{ request.form.get('reason', '') }}" required maxlength="1000"></label>
+        {% if current.can_approve %}<button name="decision" value="approve">Approve and publish</button>{% endif %}
+        <button class="secondary" name="decision" value="reject">Reject</button>
+      </form>
+    {% else %}
+      <p>Decision on {{ current.decided_at|day }} · {{ current.reason }}</p>
+    {% endif %}
+  </section>
+{% endif %}
+
+<h2>File inbox</h2>
+{% for r in receipts %}
+  <p>{{ r.filename }} · {{ r.state|replace('_',' ')|capitalize }} · {{ r.detail }}</p>
+{% else %}
+  <p class="note">No files processed. Place a .txt file in the inbox and refresh this page.</p>
+{% endfor %}
+{% if reviews %}
+  <details id="past">
+    <summary>Review history</summary>
+    <table>
+      <thead><tr><th>Run</th><th>Source</th><th>Decision</th></tr></thead>
+      {% for r in reviews %}
+        <tr>
+          <td><a href="{{ url_for('review', id=r.review_id) }}">{{ r.run_id }}</a></td>
+          <td>{{ r.title }} (v{{ r.version }})</td>
+          <td>{{ r.status|capitalize }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  </details>
+{% endif %}
+{% endblock %}

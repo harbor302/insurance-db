@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% from 'components.html' import fees, reading_panel %}
+{% block title %}Policy {{ item.contract_number }}{% endblock %}
+{% block content %}
+<h1>Policy issued</h1>
+<p><strong>{{ item.plan_name }}</strong> · {{ item.status|capitalize }} · {{ item.issue_date|day }}</p>
+<p>Policy number &nbsp; {{ item.contract_number }}</p>
+{{ fees(item) }}
+{{ reading_panel(reading, true) }}
+{% endblock %}

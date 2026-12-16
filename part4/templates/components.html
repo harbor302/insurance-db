@@ -1,0 +1,30 @@
+{% macro reading_panel(reading, archive=false) %}
+<section class="reading">
+  <h2>{{ 'Reading at issue' if archive else 'Member reading' }}</h2>
+  <p class="note">Edition {{ reading.sequence }} · {{ reading.published_at|day }}</p>
+  {% for article in reading.articles %}
+    <details>
+      <summary>{{ article.title }}</summary>
+      <p class="article">{{ (article.body or article.excerpt)|urlize(target='_blank', rel='noopener noreferrer') }}</p>
+      {% if article.source.startswith('https://') %}
+        <a href="{{ article.source }}" rel="noopener noreferrer" target="_blank">Original source</a>
+      {% else %}
+        <span class="note">{{ article.source }}</span>
+      {% endif %}
+    </details>
+  {% endfor %}
+</section>
+{% endmacro %}
+
+{% macro fees(record) %}
+<table>
+  <thead><tr><th>Coverage</th><th class="num">Annual premium</th></tr></thead>
+  <tbody>
+    <tr><td>Base plan</td><td class="num">{{ (record.annual_total_cents - record.riders|sum(attribute='annual_cents'))|money }}</td></tr>
+    {% for rider in record.riders %}
+      <tr><td>{{ rider.name }}</td><td class="num">{{ rider.annual_cents|money }}</td></tr>
+    {% endfor %}
+  </tbody>
+  <tfoot><tr><th>Total</th><td class="num">{{ record.annual_total_cents|money }}</td></tr></tfoot>
+</table>
+{% endmacro %}

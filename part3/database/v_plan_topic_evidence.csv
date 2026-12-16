@@ -1,0 +1,26 @@
+plan_id,measure_id,document_id,title,source_url,raw_object_id,run_id,topic_id,normalized_loading
+PLAN_AH,BPHIGH,nlm-highbloodpressure,High Blood Pressure,https://medlineplus.gov/highbloodpressure.html,nlm-highbloodpressure-xml,text-nmf-v1,T1,0.0
+PLAN_AH,BPHIGH,nlm-highbloodpressure,High Blood Pressure,https://medlineplus.gov/highbloodpressure.html,nlm-highbloodpressure-xml,text-nmf-v1,T2,0.0
+PLAN_AH,BPHIGH,nlm-highbloodpressure,High Blood Pressure,https://medlineplus.gov/highbloodpressure.html,nlm-highbloodpressure-xml,text-nmf-v1,T3,0.0
+PLAN_AH,BPHIGH,nlm-highbloodpressure,High Blood Pressure,https://medlineplus.gov/highbloodpressure.html,nlm-highbloodpressure-xml,text-nmf-v1,T4,1.0
+PLAN_AH,BPHIGH,nlm-highbloodpressure,High Blood Pressure,https://medlineplus.gov/highbloodpressure.html,nlm-highbloodpressure-xml,text-nmf-v1,T5,0.0
+PLAN_AH,CSMOKING,nlm-smoking,Smoking,https://medlineplus.gov/smoking.html,nlm-smoking-xml,text-nmf-v1,T1,0.005399911026401762
+PLAN_AH,CSMOKING,nlm-smoking,Smoking,https://medlineplus.gov/smoking.html,nlm-smoking-xml,text-nmf-v1,T2,0.9769628745156941
+PLAN_AH,CSMOKING,nlm-smoking,Smoking,https://medlineplus.gov/smoking.html,nlm-smoking-xml,text-nmf-v1,T3,0.0
+PLAN_AH,CSMOKING,nlm-smoking,Smoking,https://medlineplus.gov/smoking.html,nlm-smoking-xml,text-nmf-v1,T4,0.00023232408055876133
+PLAN_AH,CSMOKING,nlm-smoking,Smoking,https://medlineplus.gov/smoking.html,nlm-smoking-xml,text-nmf-v1,T5,0.017404890377345463
+PLAN_AH,DIABETES,nlm-diabetestype2,Diabetes Type 2,https://medlineplus.gov/diabetestype2.html,nlm-diabetestype2-xml,text-nmf-v1,T1,0.826707156534322
+PLAN_AH,DIABETES,nlm-diabetestype2,Diabetes Type 2,https://medlineplus.gov/diabetestype2.html,nlm-diabetestype2-xml,text-nmf-v1,T2,0.0
+PLAN_AH,DIABETES,nlm-diabetestype2,Diabetes Type 2,https://medlineplus.gov/diabetestype2.html,nlm-diabetestype2-xml,text-nmf-v1,T3,0.021545108504820002
+PLAN_AH,DIABETES,nlm-diabetestype2,Diabetes Type 2,https://medlineplus.gov/diabetestype2.html,nlm-diabetestype2-xml,text-nmf-v1,T4,0.08723287839551211
+PLAN_AH,DIABETES,nlm-diabetestype2,Diabetes Type 2,https://medlineplus.gov/diabetestype2.html,nlm-diabetestype2-xml,text-nmf-v1,T5,0.06451485656534577
+PLAN_AH,LPA,nlm-benefitsofexercise,Benefits of Exercise,https://medlineplus.gov/benefitsofexercise.html,nlm-benefitsofexercise-xml,text-nmf-v1,T1,0.08945479329527037
+PLAN_AH,LPA,nlm-benefitsofexercise,Benefits of Exercise,https://medlineplus.gov/benefitsofexercise.html,nlm-benefitsofexercise-xml,text-nmf-v1,T2,0.1260552247446644
+PLAN_AH,LPA,nlm-benefitsofexercise,Benefits of Exercise,https://medlineplus.gov/benefitsofexercise.html,nlm-benefitsofexercise-xml,text-nmf-v1,T3,0.6805433128123339
+PLAN_AH,LPA,nlm-benefitsofexercise,Benefits of Exercise,https://medlineplus.gov/benefitsofexercise.html,nlm-benefitsofexercise-xml,text-nmf-v1,T4,0.06145682388546624
+PLAN_AH,LPA,nlm-benefitsofexercise,Benefits of Exercise,https://medlineplus.gov/benefitsofexercise.html,nlm-benefitsofexercise-xml,text-nmf-v1,T5,0.04248984526226503
+PLAN_AH,OBESITY,nlm-obesity,Obesity,https://medlineplus.gov/obesity.html,nlm-obesity-xml,text-nmf-v1,T1,0.045894442279490404
+PLAN_AH,OBESITY,nlm-obesity,Obesity,https://medlineplus.gov/obesity.html,nlm-obesity-xml,text-nmf-v1,T2,0.018668921878497047
+PLAN_AH,OBESITY,nlm-obesity,Obesity,https://medlineplus.gov/obesity.html,nlm-obesity-xml,text-nmf-v1,T3,0.06260044968911144
+PLAN_AH,OBESITY,nlm-obesity,Obesity,https://medlineplus.gov/obesity.html,nlm-obesity-xml,text-nmf-v1,T4,0.12496025700358628
+PLAN_AH,OBESITY,nlm-obesity,Obesity,https://medlineplus.gov/obesity.html,nlm-obesity-xml,text-nmf-v1,T5,0.7478759291493148

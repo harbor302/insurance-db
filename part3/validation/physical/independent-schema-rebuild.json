@@ -1,0 +1,13 @@
+{
+  "status": "pass",
+  "database_unchanged": true,
+  "database_sha256": "967af6cfe45ee5ca7c785c81371e8ea15368cd4f6081c25405cd55735c96537d",
+  "schema_sql_sha256": "b2b22e087863407e1f7cc3d226e05d352958c51aad4ed666ef38ef7ee7d6226f",
+  "tables": 112,
+  "foreign_key_constraints": 175,
+  "foreign_key_columns": 181,
+  "all_schema_objects_match": true,
+  "all_table_columns_and_fk_lists_match": true,
+  "empty_database_integrity": "ok",
+  "temporary_database_removed": true
+}

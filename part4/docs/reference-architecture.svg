@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2240" height="1260" viewBox="0 0 1120 630" role="img" aria-labelledby="title description">
+  <!-- Export on macOS: sips -s format png reference-architecture.svg -o reference-architecture.png -->
+  <title id="title">Part IV reference architecture</title>
+  <desc id="description">Staff, reviewers and customers use a local Flask browser application. A folder worker ingests text and a Python pipeline builds topic candidates. SQLAlchemy accesses local SQLite for versioned plan readings, approvals, quotes and policies. Infrastructure also includes the local inbox and artifacts. Google Drive and Colab are historical evidence from Parts II and III.</desc>
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .lane { fill: #f5f8f6; stroke: #d9e6df; }
+      .role-fill { fill: #e7f1eb; }
+      .role { font-size: 22px; font-weight: 700; fill: #115449; }
+      .card { fill: #fff; stroke: #9fbdb2; stroke-width: 1.4; }
+      .decision { fill: #e7f1eb; stroke: #9fbdb2; stroke-width: 1.4; }
+      .commit { fill: #115449; }
+      .name { font-size: 20px; font-weight: 700; fill: #173630; }
+      .note { font-size: 17px; fill: #3b5851; }
+      .small { font-size: 16px; fill: #3b5851; }
+      .inverse { fill: #fff; }
+      .light { fill: #e7f3ef; }
+      .tip { fill: #527a70; }
+      .edge { fill: none; stroke: #527a70; stroke-width: 2.2; stroke-linejoin: round; }
+      .historic, .govern { fill: #fffaf0; stroke: #e0d4bc; }
+      .rule { stroke: #e0d4bc; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="630" fill="#fff"/>
+  <g id="layers">
+    <rect class="lane" x="16" y="16" width="860" height="127" rx="9"/>
+    <rect class="lane" x="16" y="153" width="860" height="155" rx="9"/>
+    <rect class="lane" x="16" y="318" width="860" height="125" rx="9"/>
+    <rect class="lane" x="16" y="453" width="860" height="161" rx="9"/>
+    <path class="role-fill" d="M25 17H164V142H25a8 8 0 0 1-8-8V25a8 8 0 0 1 8-8Z"/>
+    <path class="role-fill" d="M25 154H164V307H25a8 8 0 0 1-8-8V162a8 8 0 0 1 8-8Z"/>
+    <path class="role-fill" d="M25 319H164V442H25a8 8 0 0 1-8-8V327a8 8 0 0 1 8-8Z"/>
+    <path class="role-fill" d="M25 454H164V613H25a8 8 0 0 1-8-8V462a8 8 0 0 1 8-8Z"/>
+    <text class="role" x="30" y="85">Business</text>
+    <text class="role" x="30" y="237">Application</text>
+    <text class="role" x="30" y="387">DIKW</text>
+    <text class="role" x="22" y="538" style="font-size: 20px">Infrastructure</text>
+  </g>
+  <g id="paths">
+    <path class="edge" d="M291.5 116V173"/>
+    <path class="tip" d="M291.5 173L296 164.5L287 164.5Z"/>
+    <path class="edge" d="M520 116V173"/>
+    <path class="tip" d="M520 173L524.5 164.5L515.5 164.5Z"/>
+    <path class="edge" d="M748.5 116V173"/>
+    <path class="tip" d="M748.5 173L753 164.5L744 164.5Z"/>
+    <path class="edge" d="M748.5 220V247"/>
+    <path class="tip" d="M748.5 247L753 238.5L744 238.5Z"/>
+    <path class="edge" d="M395 271H415"/>
+    <path class="tip" d="M415 271L406.5 266.5L406.5 275.5Z"/>
+    <path class="edge" d="M623 271H644"/>
+    <path class="tip" d="M644 271L635.5 266.5L635.5 275.5Z"/>
+    <path class="edge" d="M291.5 296V337"/>
+    <path class="tip" d="M291.5 337L296 328.5L287 328.5Z"/>
+    <path class="edge" d="M520 296V316H606V337"/>
+    <path class="tip" d="M606 337L610.5 328.5L601.5 328.5Z"/>
+    <path class="edge" d="M748.5 296V337"/>
+    <path class="tip" d="M748.5 337L753 328.5L744 328.5Z"/>
+    <path class="edge" d="M341 381H359"/>
+    <path class="tip" d="M359 381L350.5 376.5L350.5 385.5Z"/>
+    <path class="edge" d="M531 381H549"/>
+    <path class="tip" d="M549 381L540.5 376.5L540.5 385.5Z"/>
+    <path class="edge" d="M682 381H700"/>
+    <path class="tip" d="M700 381L691.5 376.5L691.5 385.5Z"/>
+    <path class="edge" d="M447 426V467"/>
+    <path class="tip" d="M447 467L451.5 458.5L442.5 458.5Z"/>
+    <path class="edge" d="M615 426V467"/>
+    <path class="tip" d="M615 467L619.5 458.5L610.5 458.5Z"/>
+  </g>
+  <g id="business">
+    <rect class="card" x="188" y="36" width="207" height="80" rx="7"/>
+    <text class="name" x="291.5" y="62" text-anchor="middle">Staff</text>
+    <text class="note" x="291.5" y="84" text-anchor="middle">Supply new text</text>
+    <text class="note" x="291.5" y="104" text-anchor="middle">in a form or folder</text>
+    <rect class="card" x="416" y="36" width="208" height="80" rx="7"/>
+    <text class="name" x="520" y="62" text-anchor="middle">Reviewer</text>
+    <text class="note" x="520" y="84" text-anchor="middle">Inspect the source</text>
+    <text class="note" x="520" y="104" text-anchor="middle">and approve or reject</text>
+    <rect class="card" x="645" y="36" width="207" height="80" rx="7"/>
+    <text class="name" x="748.5" y="62" text-anchor="middle">Customer</text>
+    <text class="note" x="748.5" y="84" text-anchor="middle">View plan and riders</text>
+    <text class="note" x="748.5" y="104" text-anchor="middle">and confirm the offer</text>
+  </g>
+  <g id="application">
+    <rect class="commit" x="188" y="174" width="664" height="46" rx="7"/>
+    <text class="name inverse" x="205" y="203">Local Flask app</text>
+    <text class="note light" x="830" y="203" text-anchor="end">Browser forms, review, PLAN_AH, quote and issue</text>
+    <rect class="card" x="188" y="248" width="207" height="48" rx="7"/>
+    <text class="name" x="291.5" y="270" text-anchor="middle">Folder worker</text>
+    <text class="small" x="291.5" y="289" text-anchor="middle">Watch and ingest .txt</text>
+    <rect class="card" x="416" y="248" width="208" height="48" rx="7"/>
+    <text class="name" x="520" y="270" text-anchor="middle">Python training</text>
+    <text class="small" x="520" y="289" text-anchor="middle">TF-IDF and NMF</text>
+    <rect class="card" x="645" y="248" width="207" height="48" rx="7"/>
+    <text class="name" x="748.5" y="270" text-anchor="middle">SQLAlchemy ORM</text>
+    <text class="small" x="748.5" y="289" text-anchor="middle">Queries and transactions</text>
+  </g>
+  <g id="dikw">
+    <rect class="card" x="188" y="338" width="153" height="88" rx="7"/>
+    <text class="name" x="264.5" y="365" text-anchor="middle">Data</text>
+    <text class="small" x="264.5" y="387" text-anchor="middle">MedlinePlus text</text>
+    <text class="small" x="264.5" y="407" text-anchor="middle">CDC county data</text>
+    <rect class="card" x="360" y="338" width="171" height="88" rx="7"/>
+    <text class="name" x="445.5" y="365" text-anchor="middle">Information</text>
+    <text class="small" x="445.5" y="387" text-anchor="middle">Versioned corpus</text>
+    <text class="small" x="445.5" y="407" text-anchor="middle">Plan evidence</text>
+    <rect class="card" x="550" y="338" width="132" height="88" rx="7"/>
+    <text class="name" x="616" y="365" text-anchor="middle">Knowledge</text>
+    <text class="small" x="616" y="387" text-anchor="middle">NMF topics</text>
+    <text class="small" x="616" y="407" text-anchor="middle">Candidate</text>
+    <rect class="decision" x="701" y="338" width="151" height="88" rx="7"/>
+    <text class="name" x="776.5" y="365" text-anchor="middle">Wisdom</text>
+    <text class="small" x="776.5" y="387" text-anchor="middle">Reviewer decision</text>
+    <text class="small" x="776.5" y="407" text-anchor="middle">Approved reading</text>
+  </g>
+  <g id="infrastructure">
+    <rect class="card" x="188" y="468" width="322" height="59" rx="7"/>
+    <text class="name" x="349" y="492" text-anchor="middle">Local SQLite</text>
+    <text class="note" x="349" y="514" text-anchor="middle">Models, reviews, quotes and policies</text>
+    <rect class="card" x="530" y="468" width="322" height="59" rx="7"/>
+    <text class="name" x="691" y="492" text-anchor="middle">Local filesystem</text>
+    <text class="note" x="691" y="514" text-anchor="middle">Inbox and archived source files</text>
+    <rect class="historic" x="188" y="541" width="664" height="58" rx="7"/>
+    <text class="name" x="205" y="565">Historical cloud evidence</text>
+    <text class="small" x="205" y="586">Part II Google Drive storage</text>
+    <text class="small" x="830" y="586" text-anchor="end">Part III Colab model runs</text>
+  </g>
+  <g id="governance">
+    <rect class="govern" x="890" y="16" width="214" height="598" rx="9"/>
+    <text class="role" x="906" y="52">Governance</text>
+    <path class="rule" d="M906 66H1088M906 151H1088M906 237H1088M906 323H1088M906 409H1088M906 495H1088"/>
+    <text class="name" x="906" y="93">Data quality</text>
+    <text class="small" x="906" y="116">Validate text and</text>
+    <text class="small" x="906" y="135">skip duplicates</text>
+    <text class="name" x="906" y="179">Provenance</text>
+    <text class="small" x="906" y="202">Version history, hashes</text>
+    <text class="small" x="906" y="221">and review decisions</text>
+    <text class="name" x="906" y="265">Human approval</text>
+    <text class="small" x="906" y="288">Reviewer controls</text>
+    <text class="small" x="906" y="307">publication</text>
+    <text class="name" x="906" y="351">Transaction safety</text>
+    <text class="small" x="906" y="374">Issue in one transaction</text>
+    <text class="small" x="906" y="393">with safe retries</text>
+    <text class="name" x="906" y="437">Demo pricing</text>
+    <text class="small" x="906" y="460">Fixed rate rules separate</text>
+    <text class="small" x="906" y="479">from topic analytics</text>
+    <text class="name" x="906" y="523">Operations</text>
+    <text class="small" x="906" y="546">Local access, backups</text>
+    <text class="small" x="906" y="565">and recovery</text>
+  </g>
+</svg>

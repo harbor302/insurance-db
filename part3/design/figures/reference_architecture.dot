@@ -1,0 +1,16 @@
+// Name: Yuhan Ma
+// NetID: ym3447
+digraph Architecture {
+  graph [rankdir=TB, bgcolor="white", pad=0.2, nodesep=0.32, ranksep=0.42, fontname="Helvetica", label="Hybrid evidence architecture and decision boundary\nName: Yuhan Ma | NetID: ym3447 | Harbor Liu: hl6597", labelloc=t, fontsize=16];
+  node [shape=box, style="rounded,filled", fillcolor="#EFF5FA", color="#45627A", fontname="Helvetica", fontsize=10, margin="0.15,0.1"];
+  edge [fontname="Helvetica", fontsize=9, color="#45627A", arrowsize=0.7];
+  subgraph cluster_data {label="Data: source snapshots and enterprise facts";fontsize=14;margin=18;color="#CCD9E3"; public [label="Public sources\nCDC county estimates + NLM text/XML"]; raw [label="Immutable raw lake\nsource/release/version + SHA-256"]; op [label="Operational SQLite schema\nPolicy, parties, benefits, premiums, claims\nSynthetic fixture; Part I / II lineage"]; public->raw;}
+  subgraph cluster_information {label="Information: validation and relational context";fontsize=14;margin=18;color="#CCD9E3"; curate [label="Extract, validate and catalog\nText + normalized county/measure facts"]; bridge [label="PlanEvidenceScope / PlanEvidenceMeasure\nProductPlan -> counties, measures and documents"]; raw:w->curate:w;curate->bridge;op:s->bridge:w;}
+  subgraph cluster_knowledge {label="Knowledge: model runs and evaluation";fontsize=14;margin=18;color="#CCD9E3"; train [label="Google Colab CPU batch analytics\nExtract/filter; fit text and exploratory models\nSaved notebook, outputs and runtime evidence"]; output [label="Versioned models and outputs\n15 summary texts from 5 frozen XML envelopes\nSource hashes, parameters, metrics, plots\nObserved values separate from fitted values"]; bridge:w->train:w;train->output;}
+  subgraph cluster_wisdom {label="Wisdom: accountable business decisions";fontsize=14;margin=18;color="#CCD9E3"; review [label="Product planner + independent reviewer\nInspect sources, limits and evidence"]; decision [label="Human-reviewed planning proposal\nPrevention outreach or capacity review\nNo automated individual premium/eligibility"]; output:w->review:w;review->decision;}
+  governance [shape=note,fillcolor="#FFF2CC",label="Cross-cutting governance\nMetadata / quality / least privilege\nModel evaluation / fairness / audit / retention\nHuman approval / drift review / rollback"];
+  storage [shape=note,fillcolor="#E7F1E7",label="Inherited cloud storage\nPrivate Google Drive snapshot + receipt\nStorage alone is not cloud analytics"];
+  future [shape=note,fillcolor="#F3F3F3",label="Prospective production growth\nManaged RDBMS + object storage + scheduled jobs\nWorkload-driven scaling and recovery\nColab is an educational batch prototype\nNo deployed Azure or distributed-scale claim"];
+  raw->storage [style=dashed,label="replica"];
+  governance->curate:e [style=dotted,arrowhead=none];governance->review:e [style=dotted,arrowhead=none];decision->future [style=dashed,label="validated expansion"];
+}

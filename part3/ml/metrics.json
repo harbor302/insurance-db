@@ -1,0 +1,49 @@
+{
+  "text": {
+    "documents": 15,
+    "canonical_part2_documents": 5,
+    "additional_documents_from_existing_xml": 10,
+    "vocabulary_features": 939,
+    "topics": 5,
+    "iterations": 27,
+    "relative_training_reconstruction_error": 0.6142148890884794,
+    "rank1_relative_training_reconstruction_error": 0.8729778204546097,
+    "mean_seed_alignment_cosine": 0.9999999998739064,
+    "min_seed_alignment_cosine": 0.9999999993305239,
+    "evaluation_scope": "Unsupervised in-corpus compression and seed stability; no held-out accuracy claim."
+  },
+  "county": {
+    "county_count": 62,
+    "features": [
+      "BPHIGH",
+      "CSMOKING",
+      "LPA",
+      "OBESITY"
+    ],
+    "target": "DIABETES",
+    "estimate_year": 2023,
+    "outer_folds": 5,
+    "inner_folds": 3,
+    "seed": 3447,
+    "alphas": [
+      0.01,
+      0.1,
+      1.0,
+      10.0,
+      100.0
+    ],
+    "oof_ridge": {
+      "mae_percentage_points": 0.3520350029454631,
+      "rmse_percentage_points": 0.43750680561833744,
+      "r2": 0.8770957332151847
+    },
+    "oof_training_mean_baseline": {
+      "mae_percentage_points": 0.8820302830809749,
+      "rmse_percentage_points": 1.2614974549245113,
+      "r2": -0.02180986554053921
+    },
+    "final_all_data_alpha": 0.01,
+    "final_intercept": 11.203225806451616,
+    "evaluation_scope": "Out-of-fold prediction of same-year county modeled estimates, not future disease or individual risk."
+  }
+}

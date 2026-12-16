@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from 'components.html' import fees, reading_panel %}
+{% block title %}Review quote{% endblock %}
+{% block content %}
+<section id="offer">
+  <h1>Review quote</h1>
+  <p>{{ offer.plan_name }} · California</p>
+  {{ fees(offer) }}
+  {% if offer.status == 'OFFERED' %}
+    <p class="note">Expires {{ offer.expires_at|day(true) }} · {{ offer.terms_version }}</p>
+    <p>{{ offer.terms_text }}</p>
+    <form method="post" action="{{ url_for('accept', quote_id=offer.quote_id) }}">
+      {{ csrf() }}
+      <input type="hidden" name="terms_version" value="{{ offer.terms_version }}">
+      <input type="hidden" name="annual_total_cents" value="{{ offer.annual_total_cents }}">
+      <label><input type="checkbox" name="consent" value="yes" required> Accept the quoted premium and terms.</label>
+      <div class="actions"><button>Issue policy</button><a href="{{ url_for('member', change=offer.quote_id) }}">Change coverage</a></div>
+    </form>
+  {% elif offer.replaced_by %}
+    <p>This quote was replaced. <a href="{{ url_for('quote', quote_id=offer.replaced_by) }}">View new quote</a></p>
+  {% else %}
+    <p>This quote has expired. <a href="/">Get a new quote</a></p>
+  {% endif %}
+</section>
+{{ reading_panel(reading) }}
+{% endblock %}

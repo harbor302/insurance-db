@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}My policies{% endblock %}
+{% block content %}
+<h1>My policies</h1>
+{% if quotes %}
+  <h2>Open quotes</h2>
+  <table>
+    <thead><tr><th>Plan</th><th>Expires</th><th class="num">Annual premium</th></tr></thead>
+    <tbody>
+      {% for q in quotes %}
+        <tr>
+          <td><a href="{{ url_for('quote', quote_id=q.quote_id) }}">{{ q.plan_name }} · {{ q.quote_id[-6:] }}</a></td>
+          <td>{{ q.expires_at|day(true) }}</td><td class="num">{{ q.annual_total_cents|money }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <h2>Issued policies</h2>
+{% endif %}
+{% if items %}
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Policy number</th><th>Plan</th><th>Issued</th><th>Status</th><th class="num">Annual premium</th></tr></thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td><a href="{{ url_for('policy', contract_id=item.contract_id) }}" aria-label="{{ item.contract_number }}"><span class="policy-prefix">{{ item.contract_number[:-6] }}</span>{{ item.contract_number[-6:] }}</a></td>
+            <td>{{ item.plan_name }}</td><td>{{ item.issue_date|day }}</td><td>{{ item.status|capitalize }}</td>
+            <td class="num">{{ item.annual_total_cents|money }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p>No policies have been issued.</p>
+{% endif %}
+<a href="/">Get a new quote</a>
+{% endblock %}

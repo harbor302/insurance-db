@@ -1,0 +1,1242 @@
+Database Systems Project Part I - Modeling
+Name: Yuhan Ma
+NetID: ym3447
+NYU ID: N11061387
+Date: November 12, 2026
+Course: CSCI-GA.2433-001
+Team member: Harbor Liu | hl6597@nyu.edu
+Contact: Yuhan Ma | ym3447@nyu.edu
+
+1. EDA model and documentation
+
+We used the insurance blueprint on slide 5 and the cases on slides 6-9 to design the ER model. The account, associate, contract and customer records share identifiers across the operational systems shown on slides 2-4. The overview connects 89 entities through 142 foreign keys. Each subject view uses the same keys as the overview.
+
+The ER model uses explicit primary and foreign keys and minimum/maximum cardinalities. Ordinary parent-to-child relationships permit zero or more children. Each non-null foreign key requires exactly one referenced parent; a nullable foreign key permits zero or one. A foreign key that is also a unique primary key produces a one-to-zero-or-one extension. Active-policy minimum requirements are stated as business constraints, because newly prepared records may temporarily have no dependent rows.
+
+Stable surrogate identifiers replace long name/address-based keys while preserving documented business uniqueness. ID fields identify a single entity or event and do not encode a name, address or current hierarchy. All foreign keys reference a complete primary key. Deletion uses restrictive referential integrity so that closing an employment episode or retiring an associate cannot destroy a policy, premium, entitlement or audit record.
+
+Scope of attributes. The overview shows the keys and cardinalities. The subject views add selected descriptive fields, and the dictionary covers all 713 attributes. Where the blueprint leaves nullability open, we treat descriptive fields as optional. We distinguish amounts and counts recorded in the source from values calculated from individual transactions. The blueprint does not define the internal structure of PMR groups or the meanings of Karz and the -h suffix, so we retain those values as supplied.
+
+Temporal convention. All valid_from/valid_to pairs denote a half-open interval [valid_from, valid_to). A null upper bound means still effective. The upper bound must exceed the lower bound. New versions preserve earlier relationships. Non-overlap rules apply to an identical relationship scope, while simultaneous memberships in different employers and simultaneous different servicing roles remain valid. At least thirteen months of membership history is retained. Policy references can require older records to remain addressable beyond that minimum.
+
+The file blueprint-crosswalk.csv maps all 115 named source structures to the model. It records where we combined structures, added detail or found ambiguity.
+
+The editable diagram is model/erd.drawio. The index in section 4 locates each subject in model/erd.pdf.
+
+1.1 Account and customer design decisions
+
+Account uniqueness consists of company_code together with normalized account_name, account_name2, address1, address2, city, state and postal_code. Optional business-key text components use a canonical empty string rather than NULL. Thus identical account names and locations are valid under different company codes, but duplicates under the same company code are rejected. AccountRelation uses two complete account IDs, repairing the missing master-company discriminator in the source composite reference.
+
+AccountBilling records when a billing route applies to a product line and employee class. The employee class ALL is a fallback only when no more-specific SALARIED or HOURLY route applies. Multiple classes can share a destination. There is at most one active destination per account, business line, employee class and purpose. AccountAdmin similarly records business-line scope and role so that the administrator responsible for FSA can be identified.
+
+Each AccountAlias row preserves one source record/version and its original content. Source-record identity is independent of canonical account identity. Two records from the same legacy system may therefore point to one canonical account without losing the duplicate. A retry of the same source record/version is idempotent under its unique key.
+
+Customer is a party identity that can represent a person, a trust or another organization. A birth date is optional and meaningful only for people. Names and dates of birth cannot uniquely identify all parties in these cases. CustomerRelation records directed relationships such as parent_of and trust_for. ContractParty stores owner and payer roles separately from BenefitParty, which identifies people covered by a particular benefit. The term COVERED_PARTY corresponds to the family members called beneficiaries in slide 9.
+
+AccountMember identifies an employment episode. Its alternate key is account_id, customer_id and valid_from. Returning to an employer creates another episode. A policy can retain origin_membership_id and LegacyPolicyAccount records after the person changes employment. An origin membership must match the policy account, and its customer must participate in that policy.
+
+1.2 Associate, product and contract decisions
+
+WritingNumber remains unique within Company. ManagerContract preserves the business identity WritingNumber plus SitCode, Level and IssueDate; because WritingNumber already determines Company, this retains the complete source key. Its optional parent_contract_id references the exact historical upper-level contract. Only reporting roots may omit the parent, and cycles are prohibited. SitCode0 models the formal commission chain; side-deal SitCodes select their own chains. A writing authority must be licensed for the applicable state, business line and business date.
+
+AccountAssociate connects a specific manager contract to an account with a dated role. An associate may therefore serve many accounts through different writing authorities, and an account may have several service roles at once. AssociateRelation separately represents broker and recruiter relationships. CommissionBeneficiary is an explicit extension for inherited commission rights, linking an associate to multiple customer recipients with dates and shares.
+
+Product, ProductSeries, ProductPlan and ProductRider describe the catalog. Contract, ContractBenefit and ContractPremium identify issued instances and premium assessments. A benefit may use base-plan coverage or a rider belonging to the contract plan. A premium references one benefit and the manager contract responsible for its sale. Each premium also records sale_state_code and a dated AssociateGeography assignment belonging to the selling associate. This supplies explicit evidence for state licensing and a production path independent of the commission parent chain. Keeping the sale attribution below the policy level preserves different sellers when family coverage is added in later years.
+
+PremiumCommission records allocations through the selling associate's SitCode chain. ProductionCredit records a separate allocation to geographic units on the chain captured by the premium's AssociateGeography assignment, with an optional staffed position. The selected hierarchy versions and any assigned position must be applicable on the credit date; an unstaffed geographic chain is representable. Commission percentages are not required to sum to 100 percent of a premium. Production shares total 1 within each reporting level, so the same premium may receive full district and regional credit without an invalid cross-level sum. CommissionBeneficiary transfers the earned associate allocation to successors; it does not multiply the underlying premium.
+
+The geographic hierarchy is represented by dated OrgUnit versions with a required parent type. The chain is Territory, StateOperation, StateOperationDivision, Region and District. StateOperationDivision also references State. OrgPosition holds one associate or one employee as its occupant; territory coordinators use employees and the other source coordinator roles use associates. Role domains preserve state, regional and district distinctions. Parent versions and position validity periods preserve the historical production path.
+
+1.3 Supporting structures and source ambiguities
+
+PolicyDetail, BenefitDetail and PremiumDetail consolidate source subtypes using a parent primary/foreign key and an explicit kind discriminator. Each issued policy has exactly one matching PolicyDetail; AH/LIFE extensions agree with their parent policy kind. LifeFinancial legacy groups are retained within BenefitDetail. Type-specific applicability and equality of discriminators are cross-table constraints. The source does not establish that policy event records are unique by contract alone, so PolicyEvent adds an event identifier and date.
+
+InvoiceDetail uses a stable detail ID and unique invoice/line number; its required contract FK preserves contract-level lines, and an optional premium FK identifies a more specific billed coverage. InvoiceActivity adds a distinct event key. Remittance adds an event ID and amount, allowing repeated payments for the same policy. InvoiceGrouping is interpreted as applying a BillingRemittance allocation to an Invoice, following the visible collapsed association. Matching billing accounts and allocation limits are additional consistency requirements. ContractAdvance retains the policy advance legacy groups; the source supplies no FK connecting it to the associate PayAdvance entity.
+
+CoverageClaim joins a claim to an issued benefit. ClaimParticipant preserves the two source customer roles of claimant and covered participant. Claim participants and notes retain mandatory claim and contract references; an optional CoverageClaim link identifies a specific benefit. When that link is present, the covered participant must have applicable benefit coverage on the claim date. ClaimNote, ClaimEvent and document records add stable event/document identifiers where the original drawing is incomplete. ClaimEvent is interpreted as a coverage-claim event with an optional financial institution. Detailed settlement semantics remain unspecified.
+
+RateTier and RenewalQualifierRate expose only series keys in the source. SeriesRateRule retains their categories and leaves detailed definitions unspecified. No numeric rates, qualification thresholds or rate formulas are inferred. PhoneType and Level retain independent lookup identities. GeoCode is retained as an opaque reference code because its encoding is not defined. The source crosswalk identifies these limitations and the consolidation of administrator, coordinator and contest-scope entities.
+
+Implementation of rules. The database can enforce keys, uniqueness and required fields directly. Checks that span records, such as overlapping periods, reporting cycles or allocation totals, need transaction-level validation. Section 2 shows which relationships support each case.
+
+2. Verification against the supplied cases
+
+For each of the 33 cases on slides 6-9, we identify the records and relationships that represent it. For example, when an employee returns to the same employer, the new membership has its own start date. The original policy still points to the earlier membership. These cases check the logical design. Some rules, such as preventing overlapping memberships, also require enforcement when the database is implemented.
+
+A01 | slide 6 | AccountBilling. Walmart has three scoped routes to the FSA, Life and AH destinations. Each route records its business line.
+
+A02 | slide 6 | AccountBilling. SALARIED and HOURLY routes are independent within each business line; the two classes may reuse the same destination.
+
+A03 | slide 6 | AccountBilling. Keith's, Cliff's and Scott's accounts can all reference one BillingAccount. Keith's own routes can reuse that address across business lines.
+
+A04 | slide 6 | AccountRelation. Two MEMBER_OF records connect St. Jude's and St. Mary's to the Archdiocese.
+
+A05 | slide 6 | AccountRelation. St. Jude's has GROUPMASTER_MASTER to the Archdiocese and FLEX_MASTER to Pepsi during the same period.
+
+A06 | slide 6 | AccountAdmin. Walmart has administrator assignments separately scoped to FSA, Life and AH.
+
+A07 | slide 6 | AccountAdmin. The same administrator ID appears in FSA assignments for several accounts.
+
+A08 | slide 6 | AccountMember. Keith's account has membership episodes for more than one customer.
+
+A09 | slide 6 | AccountMember, Contract. Shannon's Gary's episode ends, a Keith's episode starts, and the existing policy retains its Gary's origin reference.
+
+A10 | slide 6 | AccountMember. Overlapping dates at Gary's and Keith's are valid because non-overlap is scoped to the same account/customer pair.
+
+A11 | slide 6 | AccountMember, Contract. A later return to Gary's creates a new membership ID/start date. Earlier episodes and policy references survive, with at least thirteen months of history.
+
+A12 | slide 6 | AccountAlias. One Gene's account has three original-source records from GroupMaster Columbus, GroupMaster New York and Flex.
+
+A13 | slide 6 | AccountAlias. A fourth alias preserves a duplicate Columbus occurrence with a distinct source_record_id; source system alone is not unique.
+
+A14 | slide 6 | Account, Company. Equal normalized account names and addresses with different company codes are accepted; an equal full business key is rejected.
+
+S01 | slide 7 | AccountAssociate. One manager-contract ID occurs on assignments to multiple accounts.
+
+S02 | slide 7 | AccountAssociate, RoleType. Original service, current service, assistant and broker assignments coexist for an account, with separate roles and dates.
+
+S03 | slide 7 | WritingNumber, LicenseWritingNumber. An associate owns several company-qualified writing numbers, each linked to appropriate state/business-line license records.
+
+S04 | slide 7 | ManagerContract. Several SitCodes share a writing number; SitCode0 retains the formal reporting chain.
+
+S05 | slide 7 | ManagerContract, License. Keith's SitCode0 parent chain traverses Cliff, Rob, David and Gerald; SitCodeA traverses Jim, Ken, Pat and Gerald. The AL sale uses valid AL authorization.
+
+S06 | slide 7 | PremiumCommission. Commission rows reference the premium and the manager-contract versions on its applicable SitCode chain.
+
+S07 | slide 7 | ProductionCredit, OrgPosition. Production rows reference the same premium and the applicable geographic positions, independently of the commission rows.
+
+S08 | slide 7 | AssociateRelation. BROKER_FOR uses directed associate endpoints and supports multiple relationships at each endpoint.
+
+S09 | slide 7 | AssociateRelation. RECRUITED uses its own type and dates, preserving recruiter links separately from broker links.
+
+P01 | slide 8 | ContractBenefit, ContractPremium. One contract has several benefit IDs; each can have multiple premium assessments without overwriting earlier premiums.
+
+P02 | slide 8 | ContractPremium. Year 1 creates Keith's initial coverage and premium with John's selling manager-contract ID.
+
+P03 | slide 8 | ContractBenefit, BenefitParty. Year 2 adds wife coverage to the same contract, links the wife to that benefit, and attributes the new premium to Luis.
+
+P04 | slide 8 | ContractBenefit, BenefitParty. Year 3 adds child coverage to the same contract. Both twins can link to that benefit; its premium identifies Adi while the earlier sales remain.
+
+C01 | slide 9 | Customer, CustomerRelation. Warbucks, son/family and the trust have distinct customer IDs; the trust uses customer_type TRUST and no person-only birth-date key.
+
+C02 | slide 9 | ContractParty. Warbucks is OWNER and the trust PAYER on the health contract. Warbucks can also be OWNER on a different life contract.
+
+C03 | slide 9 | BenefitParty. Family members link to the health benefit; only the son links to the dread-disease benefit. Coverage is selected per benefit.
+
+C04 | slide 9 | BenefitParty. The son and family also link to benefits on the separate accident contract.
+
+C05 | slide 9 | AccountMember. Dana's has multiple members and Keith also has a simultaneous Scott's membership.
+
+C06 | slide 9 | CommissionBeneficiary. Walt has wife and son recipients, while Dave also has a son-recipient record pointing to the same customer. The mapping is many-to-many.
+
+2.1 Amendments to the initial blueprint
+
+We added stable IDs for entities and events and recorded both ends of each account relationship. Billing routes and administrator assignments now identify the business line they serve. A trust can hold a customer role, and a returning employee can keep more than one membership in the account history. Each sale identifies the applicable manager contract and the issued benefit. CommissionBeneficiary records who receives an associate's share of the commission.
+
+3. Data dictionary and integrity constraints
+
+Notation. PK identifies a primary key and FK identifies a foreign key. The dictionary labels each field as required or optional. The diagrams use a question mark for optional fields. IDs are opaque identifiers. Decimal fields store amounts or shares exactly. The validity dates follow the convention in section 1. Additional unique keys identify business combinations such as company and writing number. The field descriptions in model/model.json retain legacy labels and identify missing definitions and units.
+
+Company [Accounts]
+Insurance company discriminator, including Columbus and New York.
+  company_code (text, PK, required)
+  company_name (text, attribute, required)
+  legacy_company_no (text, attribute, optional)
+
+RoleType [Accounts]
+Role dictionary qualified by its usage domain.
+  role_id (id, PK, required)
+  domain (text, attribute, required)
+  role_code (text, attribute, required)
+  description (text, attribute, required)
+  UNIQUE (domain, role_code)
+
+Account [Accounts]
+Canonical employer/group account identified within an insurance company.
+  account_id (id, PK, required)
+  company_code (text, FK, required) -> Company.company_code
+  account_name (text, attribute, required)
+  account_name2 (text, attribute, required)
+  address1 (text, attribute, required)
+  address2 (text, attribute, required)
+  city (text, attribute, required)
+  state (text, attribute, required)
+  postal_code (text, attribute, required)
+  status (text, attribute, required)
+  established_on (date, attribute, required)
+  tax_id_number (text, attribute, optional)
+  group_number (text, attribute, optional)
+  legacy_flex_id (text, attribute, optional)
+  industry_description (text, attribute, optional)
+  standard_industry_code (text, attribute, optional)
+  location_phone (text, attribute, optional)
+  address_information_source (text, attribute, optional)
+  web_address (text, attribute, optional)
+  special_handling_code (text, attribute, optional)
+  disability_offering_tax_status (text, attribute, optional)
+  data_confidence_level (text, attribute, optional)
+  dual_company_flag (boolean, attribute, optional)
+  complex_account_flag (boolean, attribute, optional)
+  multi_location_account_flag (boolean, attribute, optional)
+  peo_flag (boolean, attribute, optional)
+  transit_one_flag (boolean, attribute, optional)
+  hsa_flag (boolean, attribute, optional)
+  hra_flag (boolean, attribute, optional)
+  number_of_employees (decimal, attribute, optional)
+  annualized_premuim (decimal, attribute, optional)
+  no_ouststanding_invoices (decimal, attribute, optional)
+  no_months_inactive (decimal, attribute, optional)
+  last_bill_count (decimal, attribute, optional)
+  total_policy_count (decimal, attribute, optional)
+  pending_annualized_premium (decimal, attribute, optional)
+  penetration_percentage (decimal, attribute, optional)
+  no_fsa_participants (decimal, attribute, optional)
+  number_of_employess_date (date, attribute, optional)
+  activity_status_date (date, attribute, optional)
+  plan_year_start_date (date, attribute, optional)
+  plan_year_end_date (date, attribute, optional)
+  subsequent_year_start_date (date, attribute, optional)
+  last_invoice_paid_date (date, attribute, optional)
+  last_invoice_paid_due_date (date, attribute, optional)
+  last_invoice_gen_date (date, attribute, optional)
+  next_invoice_gen_date (date, attribute, optional)
+  last_service_call_date (date, attribute, optional)
+  disability_offering_start_date (date, attribute, optional)
+  scheduled_lapse_date (date, attribute, optional)
+  percent_by_line_of_business (text, attribute, optional)
+  UNIQUE (company_code, account_name, account_name2, address1, address2, city, state, postal_code)
+  Rule. Business-key text uses canonical normalized values. Optional name/address components use the empty string, never NULL.
+  Rule. Derived balances/counts in the source are reporting expressions over base facts.
+
+BillingAccount [Accounts]
+Named billing destination shared by accounts.
+  billing_account_id (id, PK, required)
+  billing_name (text, attribute, required)
+  geo_code (text, FK, optional) -> GeoCode.geo_code
+  org_unit_id (id, FK, optional) -> OrgUnit.org_unit_id
+  address1 (text, attribute, required)
+  address2 (text, attribute, required)
+  city (text, attribute, required)
+  state (text, attribute, required)
+  postal_code (text, attribute, required)
+  status (text, attribute, required)
+  b_acct_name2 (text, attribute, optional)
+  group_number (text, attribute, optional)
+  tax_id_number (text, attribute, optional)
+  web_address (text, attribute, optional)
+  billing_phone (text, attribute, optional)
+  special_handling_code (text, attribute, optional)
+  ftp_site (text, attribute, optional)
+  online_billing_flag (boolean, attribute, optional)
+  payroll_processor_flag (boolean, attribute, optional)
+  change_files_flag (boolean, attribute, optional)
+  enrollment_file_flag (boolean, attribute, optional)
+  debit_card_flag (boolean, attribute, optional)
+  billing_file_flag (boolean, attribute, optional)
+  activity_status_date (date, attribute, optional)
+  billing_acct_type_date (date, attribute, optional)
+  next_visit_date (date, attribute, optional)
+  UNIQUE (billing_name, address1, address2, city, state, postal_code)
+
+AccountBilling [Accounts]
+Dated billing routing for a business line and employee class.
+  routing_id (id, PK, required)
+  account_id (id, FK, required) -> Account.account_id
+  billing_account_id (id, FK, required) -> BillingAccount.billing_account_id
+  line_of_business (text, FK, required) -> Product.line_of_business
+  employee_class (text, attribute, required)
+  relationship_type (text, attribute, required)
+  billing_frequency (text, attribute, required)
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  non_billable_months (text, attribute, optional)
+  fsa_claims_reimbursement_method (text, attribute, optional)
+  fsa_plan_type (text, attribute, optional)
+  specification_code (text, attribute, optional)
+  account_type (text, attribute, optional)
+  department_code (text, attribute, optional)
+  r_code_account_flag (boolean, attribute, optional)
+  r_code_assoc_flag (boolean, attribute, optional)
+  r_code_customer_flag (boolean, attribute, optional)
+  payment_card_flag (boolean, attribute, optional)
+  fica_exemption_flag (boolean, attribute, optional)
+  railroad_tax_exemption_flag (boolean, attribute, optional)
+  high_deductible_medical_payment_plan_flag (boolean, attribute, optional)
+  medical_health_insurance_flag (boolean, attribute, optional)
+  single_point_billing_flag (boolean, attribute, optional)
+  express_reconciliation_flag (boolean, attribute, optional)
+  enrollment_period_length (decimal, attribute, optional)
+  fsa_urm_cap (decimal, attribute, optional)
+  contribution_percentage (decimal, attribute, optional)
+  fsa_service_fee (decimal, attribute, optional)
+  grace_period_length (decimal, attribute, optional)
+  UNIQUE (account_id, billing_account_id, line_of_business, employee_class, relationship_type, valid_from)
+  Rule. Employee class is SALARIED, HOURLY, or ALL. ALL applies only where no more-specific active route exists.
+  Rule. At most one effective destination per account/business-line/employee-class/relationship-type. Different purposes may have separate destinations.
+
+AccountRelation [Accounts]
+Typed and dated relationship between two independently identified accounts.
+  relation_id (id, PK, required)
+  member_account_id (id, FK, required) -> Account.account_id
+  master_account_id (id, FK, required) -> Account.account_id
+  relation_type (text, attribute, required)
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  UNIQUE (member_account_id, master_account_id, relation_type, valid_from)
+  Rule. Endpoints must differ. A member can have different masters for different relation types.
+
+AccountAlias [Accounts]
+Immutable source-record evidence linked to the canonical account.
+  alias_id (id, PK, required)
+  account_id (id, FK, required) -> Account.account_id
+  source_system (text, attribute, required)
+  source_record_id (text, attribute, required)
+  source_version (text, attribute, required)
+  original_record (text, attribute, required)
+  ingested_at (timestamp, attribute, required)
+  alias_name (text, attribute, optional)
+  alias_address1 (text, attribute, optional)
+  alias_address2 (text, attribute, optional)
+  alias_city (text, attribute, optional)
+  alias_state (text, attribute, optional)
+  alias_zip (text, attribute, optional)
+  alias_phone (text, attribute, optional)
+  alias_e_mail_address (text, attribute, optional)
+  alias_fax (text, attribute, optional)
+  UNIQUE (source_system, source_record_id, source_version)
+  Rule. Retain each physical source record, including duplicates and original unnormalized values.
+
+Administrator [Accounts]
+Administrator shared across employer and billing-account assignments.
+  admin_id (id, PK, required)
+  full_name (text, attribute, required)
+  email (text, attribute, optional)
+  phone (text, attribute, optional)
+  address (text, attribute, optional)
+  admin_last_name (text, attribute, optional)
+  admin_first_name (text, attribute, optional)
+  admin_middle_initial (text, attribute, optional)
+  admin_suffix (text, attribute, optional)
+  admin_address1 (text, attribute, optional)
+  admin_address2 (text, attribute, optional)
+  admin_city (text, attribute, optional)
+  admin_state (text, attribute, optional)
+  admin_zip (text, attribute, optional)
+  fax_number (text, attribute, optional)
+  gender (text, attribute, optional)
+
+AccountAdmin [Accounts]
+Account administrator assignment with service scope.
+  assignment_id (id, PK, required)
+  account_id (id, FK, required) -> Account.account_id
+  admin_id (id, FK, required) -> Administrator.admin_id
+  role_id (id, FK, required) -> RoleType.role_id
+  line_of_business (text, FK, required) -> Product.line_of_business
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  UNIQUE (account_id, admin_id, role_id, line_of_business, valid_from)
+  Rule. RoleType.domain must be ACCOUNT_ADMIN.
+
+BillingAdmin [Accounts]
+Billing account administrator assignment.
+  assignment_id (id, PK, required)
+  billing_account_id (id, FK, required) -> BillingAccount.billing_account_id
+  admin_id (id, FK, required) -> Administrator.admin_id
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+
+AccountEligibility [Accounts]
+Dated account eligibility criterion.
+  eligibility_id (id, PK, required)
+  account_id (id, FK, required) -> Account.account_id
+  description (text, attribute, required)
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+
+BillingEligibility [Accounts]
+Dated billing-account eligibility criterion.
+  eligibility_id (id, PK, required)
+  billing_account_id (id, FK, required) -> BillingAccount.billing_account_id
+  description (text, attribute, required)
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+
+AccountProduct [Accounts]
+Product line made available through an account.
+  offering_id (id, PK, required)
+  account_id (id, FK, required) -> Account.account_id
+  line_of_business (text, FK, required) -> Product.line_of_business
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  UNIQUE (account_id, line_of_business, valid_from)
+
+Customer [Customers]
+A person or organization/trust that participates in insurance business.
+  customer_id (id, PK, required)
+  customer_type (text, attribute, required)
+  display_name (text, attribute, required)
+  date_of_birth (date, attribute, optional)
+  tax_identifier (text, attribute, optional)
+  email (text, attribute, optional)
+  preferred_language (text, attribute, optional)
+  cust_last_name (text, attribute, optional)
+  cust_first_name (text, attribute, optional)
+  cust_middle_initial (text, attribute, optional)
+  cust_suffix (text, attribute, optional)
+  cust_salutation (text, attribute, optional)
+  gender (text, attribute, optional)
+  ssn_type (text, attribute, optional)
+  customer_legacy_id (text, attribute, optional)
+  withholding_code (text, attribute, optional)
+  pmr_n_fields (text, attribute, optional)
+  pmr_y_fields (text, attribute, optional)
+  start_date (date, attribute, optional)
+  end_date (date, attribute, optional)
+  Rule. customer_type is PERSON, TRUST, or ORGANIZATION. Birth date is applicable only to PERSON; names and birth dates are not unique identifiers.
+
+AccountMember [Customers]
+One dated employment/membership episode connecting a customer and account.
+  membership_id (id, PK, required)
+  account_id (id, FK, required) -> Account.account_id
+  customer_id (id, FK, required) -> Customer.customer_id
+  department (text, attribute, optional)
+  fsa_contribution (decimal, attribute, optional)
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  UNIQUE (account_id, customer_id, valid_from)
+  Rule. Episodes for the same account/customer do not overlap; episodes at different employers may overlap.
+  Rule. Preserve at least 13 months of history. Referenced episodes remain addressable while retained policies need them.
+
+CustomerRelation [Customers]
+Directed relationship between two customers.
+  relation_id (id, PK, required)
+  customer_id (id, FK, required) -> Customer.customer_id
+  related_customer_id (id, FK, required) -> Customer.customer_id
+  relation_type (text, attribute, required)
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  UNIQUE (customer_id, related_customer_id, relation_type, valid_from)
+  Rule. Endpoints must differ. Direction is defined by relation_type, for example parent_of or trust_for.
+
+CustomerAddress [Customers]
+Dated customer address.
+  address_id (id, PK, required)
+  customer_id (id, FK, required) -> Customer.customer_id
+  address (text, attribute, required)
+  address_type (text, attribute, required)
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  cust_address1 (text, attribute, optional)
+  cust_address2 (text, attribute, optional)
+  cust_city (text, attribute, optional)
+  cust_state (text, attribute, optional)
+  cust_zip (text, attribute, optional)
+  pmr_z_fields (text, attribute, optional)
+  annual_start_date (date, attribute, optional)
+  annual_end_date (date, attribute, optional)
+
+CustomerAlias [Customers]
+Original customer record retained after identity consolidation.
+  alias_id (id, PK, required)
+  customer_id (id, FK, required) -> Customer.customer_id
+  source_system (text, attribute, required)
+  source_record_id (text, attribute, required)
+  source_version (text, attribute, required)
+  original_record (text, attribute, required)
+  alias_last_name (text, attribute, optional)
+  alias_first_name (text, attribute, optional)
+  alias_middle_initial (text, attribute, optional)
+  alias_suffix (text, attribute, optional)
+  alias_salutation (text, attribute, optional)
+  aliase_mail_address (text, attribute, optional)
+  gender (text, attribute, optional)
+  ssn_tin (text, attribute, optional)
+  ssn_type (text, attribute, optional)
+  alias_dob (date, attribute, optional)
+  UNIQUE (source_system, source_record_id, source_version)
+
+CustomerImage [Customers]
+Customer document metadata.
+  document_id (id, PK, required)
+  customer_id (id, FK, required) -> Customer.customer_id
+  image_type (text, attribute, required)
+  file_location (text, attribute, required)
+  received_on (date, attribute, required)
+
+Associate [Sales]
+Sales associate with stable identity independent of name and writing number.
+  associate_id (id, PK, required)
+  full_name (text, attribute, required)
+  date_of_birth (date, attribute, optional)
+  tenure_date (date, attribute, required)
+  assoc_last_name (text, attribute, optional)
+  assoc_first_name (text, attribute, optional)
+  assoc_middle_initial (text, attribute, optional)
+  assoc_suffix (text, attribute, optional)
+
+AssociateDBA [Sales]
+Dated business identity used by an associate.
+  dba_id (id, PK, required)
+  associate_id (id, FK, required) -> Associate.associate_id
+  dba_name (text, attribute, required)
+  tax_id (text, attribute, optional)
+  address (text, attribute, optional)
+  email (text, attribute, optional)
+  phone (text, attribute, optional)
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  consol_assoc_id (text, attribute, optional)
+  assoc_address1 (text, attribute, optional)
+  assoc_address2 (text, attribute, optional)
+  assoc_city (text, attribute, optional)
+  assoc_state (text, attribute, optional)
+  assoc_zip (text, attribute, optional)
+  description (text, attribute, optional)
+  national_insurance_id (text, attribute, optional)
+
+WritingNumber [Sales]
+Company-qualified writing authority belonging to one associate.
+  writing_number_id (id, PK, required)
+  company_code (text, FK, required) -> Company.company_code
+  writing_number (text, attribute, required)
+  associate_id (id, FK, required) -> Associate.associate_id
+  dba_id (id, FK, optional) -> AssociateDBA.dba_id
+  status (text, attribute, required)
+  issued_on (date, attribute, required)
+  vested_flag (boolean, attribute, optional)
+  no_pay_rate_numerator (decimal, attribute, optional)
+  no_pay_rate_denominator (decimal, attribute, optional)
+  termination_date (date, attribute, optional)
+  reinstatement_date (date, attribute, optional)
+  UNIQUE (company_code, writing_number)
+  Rule. If DBA is present it belongs to the same associate.
+
+GovernmentAgency [Products]
+Regulatory agency such as a state department of insurance.
+  agency_id (id, PK, required)
+  name (text, attribute, required)
+  state_code (text, FK, optional) -> State.state_code
+  contact_details (text, attribute, optional)
+  address1 (text, attribute, optional)
+  address2 (text, attribute, optional)
+  city (text, attribute, optional)
+  zip_code (text, attribute, optional)
+  phone (text, attribute, optional)
+  contact_name (text, attribute, optional)
+  contact_e_mail_address (text, attribute, optional)
+
+AgencyDefinition [Products]
+An agency definition used by product or licensing rules.
+  definition_id (id, PK, required)
+  agency_id (id, FK, required) -> GovernmentAgency.agency_id
+  definition (text, attribute, required)
+
+License [Sales]
+State and business-line license held by one associate.
+  license_id (id, PK, required)
+  associate_id (id, FK, required) -> Associate.associate_id
+  agency_id (id, FK, required) -> GovernmentAgency.agency_id
+  state_code (text, FK, required) -> State.state_code
+  line_of_business (text, FK, required) -> Product.line_of_business
+  license_number (text, attribute, required)
+  issued_on (date, attribute, required)
+  expires_on (date, attribute, required)
+  UNIQUE (agency_id, state_code, license_number, line_of_business)
+  Rule. expires_on is later than issued_on.
+
+LicenseWritingNumber [Sales]
+Dated authorization linking a license to a writing number.
+  authorization_id (id, PK, required)
+  license_id (id, FK, required) -> License.license_id
+  writing_number_id (id, FK, required) -> WritingNumber.writing_number_id
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  UNIQUE (license_id, writing_number_id, valid_from)
+  Rule. Both parents belong to the same associate; valid period lies inside license validity.
+
+ManagerContract [Sales]
+A dated writing-number/SitCode/level contract and its commission reporting parent.
+  manager_contract_id (id, PK, required)
+  writing_number_id (id, FK, required) -> WritingNumber.writing_number_id
+  sit_code (text, attribute, required)
+  role_id (id, FK, optional) -> RoleType.role_id
+  level (text, FK, required) -> Level.level
+  issue_date (date, attribute, required)
+  parent_contract_id (id, FK, optional) -> ManagerContract.manager_contract_id
+  org_unit_id (id, FK, required) -> OrgUnit.org_unit_id
+  contract_type (text, attribute, required)
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  commission_code (text, attribute, optional)
+  contract_sign_date (date, attribute, optional)
+  contract_process_date (date, attribute, optional)
+  UNIQUE (writing_number_id, sit_code, level, issue_date)
+  Rule. Parent is optional only at the reporting-chain root. Parent links are acyclic and point to the historical contract version applicable during the child period.
+  Rule. Formal SitCode0 and side-deal SitCodes have independently selected parents. A sale requires a valid license for its actual state and business line.
+  Rule. If role_id is present its domain is ACCOUNT_ASSOCIATE, corresponding to the shared source AssociateRole lookup. Source direct Associate identity must agree with the Associate derived through WritingNumber.
+
+AccountAssociate [Sales]
+Dated account servicing assignment through a specific manager contract.
+  assignment_id (id, PK, required)
+  account_id (id, FK, required) -> Account.account_id
+  manager_contract_id (id, FK, required) -> ManagerContract.manager_contract_id
+  role_id (id, FK, required) -> RoleType.role_id
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  UNIQUE (account_id, manager_contract_id, role_id, valid_from)
+  Rule. RoleType.domain must be ACCOUNT_ASSOCIATE. Concurrent different roles are permitted.
+
+AssociateService [Sales]
+Service event under an account-associate assignment.
+  service_id (id, PK, required)
+  assignment_id (id, FK, required) -> AccountAssociate.assignment_id
+  service_type (text, attribute, required)
+  service_date (date, attribute, required)
+
+AssociateRelation [Sales]
+Typed broker/recruiter relationship between associates.
+  relation_id (id, PK, required)
+  associate_id (id, FK, required) -> Associate.associate_id
+  related_associate_id (id, FK, required) -> Associate.associate_id
+  relation_type (text, attribute, required)
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  UNIQUE (associate_id, related_associate_id, relation_type, valid_from)
+  Rule. Endpoints differ and relationship direction is explicit.
+
+CommissionBeneficiary [Sales]
+Explicit entitlement of a customer to an associate's commission income.
+  entitlement_id (id, PK, required)
+  associate_id (id, FK, required) -> Associate.associate_id
+  customer_id (id, FK, required) -> Customer.customer_id
+  share (decimal, attribute, required)
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  UNIQUE (associate_id, customer_id, valid_from)
+  Rule. 0 < share <= 1. Effective beneficiary shares total 1 when all commission income is assigned. Transfer applies to the associate's allocated commission, not again to the entire premium.
+
+AssociatePhone [Sales]
+Typed phone number for an associate.
+  phone_id (id, PK, required)
+  associate_id (id, FK, required) -> Associate.associate_id
+  phone_type (text, FK, required) -> PhoneType.phone_type
+  phone_number (text, attribute, required)
+
+Product [Products]
+Line of business at the top of the product catalog.
+  line_of_business (text, PK, required)
+  description (text, attribute, required)
+
+ProductSeries [Products]
+Named series within one line of business.
+  series_id (id, PK, required)
+  line_of_business (text, FK, required) -> Product.line_of_business
+  series_name (text, attribute, required)
+  description (text, attribute, required)
+  UNIQUE (line_of_business, series_name)
+
+ProductPlan [Products]
+Named plan within a product series.
+  plan_id (id, PK, required)
+  series_id (id, FK, required) -> ProductSeries.series_id
+  plan_name (text, attribute, required)
+  plan_code (text, attribute, required)
+  description (text, attribute, required)
+  base_annual_premium (decimal, attribute, optional)
+  ratebook_location_code (text, attribute, optional)
+  benefit (text, attribute, optional)
+  UNIQUE (series_id, plan_name)
+
+ProductRider [Products]
+Rider/benefit definition offered by a plan.
+  rider_id (id, PK, required)
+  plan_id (id, FK, required) -> ProductPlan.plan_id
+  rider_name (text, attribute, required)
+  description (text, attribute, required)
+  annual_premium (decimal, attribute, optional)
+  rate_book_location_code (text, attribute, optional)
+  UNIQUE (plan_id, rider_name)
+
+ProductGuideline [Products]
+Guideline for a series or a specific plan rider.
+  guideline_id (id, PK, required)
+  series_id (id, FK, optional) -> ProductSeries.series_id
+  rider_id (id, FK, optional) -> ProductRider.rider_id
+  guideline_name (text, attribute, required)
+  description (text, attribute, required)
+  Rule. Exactly one of series_id and rider_id is non-null. Rider guidelines inherit their plan through ProductRider.
+
+SeriesRateRule [Products]
+Series-level rate tier or renewal qualifier rule, with explicitly unspecified source details.
+  rule_id (id, PK, required)
+  series_id (id, FK, required) -> ProductSeries.series_id
+  rule_kind (text, attribute, required)
+  rule_definition (text, attribute, optional)
+  Rule. rule_kind is RATE_TIER or RENEWAL_QUALIFIER. Source omits numeric rates/conditions; rule_definition remains unspecified until supplied.
+
+PlanAgency [Products]
+Regulatory association between a plan and agency.
+  plan_agency_id (id, PK, required)
+  plan_id (id, FK, required) -> ProductPlan.plan_id
+  agency_id (id, FK, required) -> GovernmentAgency.agency_id
+  UNIQUE (plan_id, agency_id)
+
+Contract [Contracts]
+Issued policy or agreement under a product plan, optionally associated with an employer.
+  contract_id (id, PK, required)
+  contract_number (text, attribute, required)
+  plan_id (id, FK, required) -> ProductPlan.plan_id
+  individual_company_code (text, FK, optional) -> Company.company_code
+  account_id (id, FK, optional) -> Account.account_id
+  origin_membership_id (id, FK, optional) -> AccountMember.membership_id
+  policy_kind (text, attribute, required)
+  status (text, attribute, required)
+  issue_date (date, attribute, required)
+  billing_method (text, attribute, required)
+  coverage_type (text, attribute, optional)
+  suspend_code (text, attribute, optional)
+  exception_code (text, attribute, optional)
+  credit_card_no (text, attribute, optional)
+  card_type (text, attribute, optional)
+  banking_transit_number (text, attribute, optional)
+  banking_account_type (text, attribute, optional)
+  banking_account_number (text, attribute, optional)
+  valuation_interest_code (text, attribute, optional)
+  supplemental_benefit_plan (text, attribute, optional)
+  special_assembly_code (text, attribute, optional)
+  language (text, attribute, optional)
+  pmr_dollar_fields (text, attribute, optional)
+  pmr_g3_fields (text, attribute, optional)
+  pmr_qa_fields (text, attribute, optional)
+  pmr_qb_fields (text, attribute, optional)
+  pmr_qc_fields (text, attribute, optional)
+  pmr_s_fields (text, attribute, optional)
+  auto_premium_loan (boolean, attribute, optional)
+  in_force_flag (boolean, attribute, optional)
+  modal_premium (decimal, attribute, optional)
+  premium_payment_limit (decimal, attribute, optional)
+  substandard_rate (decimal, attribute, optional)
+  duration (decimal, attribute, optional)
+  activity_status_date (date, attribute, optional)
+  expiration_date (date, attribute, optional)
+  pay_up_date (date, attribute, optional)
+  UNIQUE (contract_number, plan_id)
+  Rule. policy_kind is AH, LIFE, or FLEX. If origin_membership_id exists its account matches account_id and its customer participates in the contract.
+  Rule. An active contract has at least one benefit and at least one OWNER role. Ending employment does not delete or reparent a policy.
+
+ContractBenefit [Contracts]
+A particular issued benefit within a contract; distinct from its catalog definition.
+  benefit_id (id, PK, required)
+  contract_id (id, FK, required) -> Contract.contract_id
+  rider_id (id, FK, optional) -> ProductRider.rider_id
+  benefit_kind (text, attribute, required)
+  description (text, attribute, required)
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  policy_count_contribution (decimal, attribute, optional)
+  Rule. A null rider denotes base-plan coverage. When present, rider.plan_id equals contract.plan_id.
+  Rule. Multiple insured customers may share one benefit. Each active benefit has at least one premium record and one benefiting-party record.
+
+ContractPremium [Contracts]
+Premium assessment for one issued benefit, retaining its sale date and attribution.
+  premium_id (id, PK, required)
+  benefit_id (id, FK, required) -> ContractBenefit.benefit_id
+  premium_code (text, attribute, required)
+  sale_state_code (text, FK, required) -> State.state_code
+  geography_assignment_id (id, FK, required) -> AssociateGeography.assignment_id
+  annualized_amount (decimal, attribute, required)
+  app_signed_on (date, attribute, required)
+  processed_on (date, attribute, required)
+  selling_contract_id (id, FK, required) -> ManagerContract.manager_contract_id
+  Rule. annualized_amount >= 0. Selling manager contract and license for sale_state_code and the product line must be valid on app_signed_on. Premium codes may repeat across distinct assessment dates.
+  Rule. The geographic assignment belongs to the selling associate and is effective on app_signed_on. It is recorded independently of the selected SitCode commission parent.
+
+ContractParty [Contracts]
+Dated customer role on a contract, such as owner or payer.
+  party_id (id, PK, required)
+  contract_id (id, FK, required) -> Contract.contract_id
+  customer_id (id, FK, required) -> Customer.customer_id
+  role_id (id, FK, required) -> RoleType.role_id
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  UNIQUE (contract_id, customer_id, role_id, valid_from)
+  Rule. RoleType.domain must be CONTRACT_PARTY. An organization or trust may be a payer.
+
+BenefitParty [Contracts]
+Customer benefiting from a specific issued coverage.
+  benefit_party_id (id, PK, required)
+  benefit_id (id, FK, required) -> ContractBenefit.benefit_id
+  customer_id (id, FK, required) -> Customer.customer_id
+  party_role (text, attribute, required)
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  UNIQUE (benefit_id, customer_id, party_role, valid_from)
+  Rule. COVERED_PARTY denotes the family members called beneficiaries in slide 9; a death-beneficiary role, if used, is distinguished.
+
+PremiumCommission [Contracts]
+Commission allocation to a particular manager-contract version.
+  allocation_id (id, PK, required)
+  premium_id (id, FK, required) -> ContractPremium.premium_id
+  manager_contract_id (id, FK, required) -> ManagerContract.manager_contract_id
+  commission_rate (decimal, attribute, required)
+  amount (decimal, attribute, required)
+  earned_on (date, attribute, required)
+  pmr_c_fields (text, attribute, optional)
+  Rule. Allocated contracts belong to the selling contract's applicable SitCode chain. Rates need not sum to one because commission is a portion of premium and may include overrides.
+
+ProductionCredit [Contracts]
+Premium production credit allocated to a historical geographic unit with an optional position.
+  credit_id (id, PK, required)
+  premium_id (id, FK, required) -> ContractPremium.premium_id
+  org_unit_id (id, FK, required) -> OrgUnit.org_unit_id
+  position_id (id, FK, optional) -> OrgPosition.position_id
+  split_share (decimal, attribute, required)
+  credited_on (date, attribute, required)
+  Rule. 0 < split_share <= 1. Shares total 1 within each premium/geographic reporting level at a credit date, not across all hierarchy levels.
+  Rule. The allocated org_unit_id is the premium geography assignment unit or an applicable ancestor version, and that chain is valid on credited_on. An optional position must belong to that exact allocated unit and be valid at the credit date. Unstaffed geographic paths remain representable. Commission-chain membership alone is insufficient.
+
+PolicyDetail [Contracts]
+Subtype-specific policy attributes, explicitly separating AH, LIFE and FLEX.
+  contract_id (id, PK FK, required) -> Contract.contract_id
+  kind (text, attribute, required)
+  principal (decimal, attribute, optional)
+  interest_rate (decimal, attribute, optional)
+  cash_value (decimal, attribute, optional)
+  transit_one_flag (boolean, attribute, optional)
+  legacy_group_data (text, attribute, optional)
+  investment_code (text, attribute, optional)
+  declared_source_code (text, attribute, optional)
+  interest_type (text, attribute, optional)
+  billing_code (text, attribute, optional)
+  legal_last_name (text, attribute, optional)
+  legal_first_name (text, attribute, optional)
+  legal_middle_initial (text, attribute, optional)
+  legal_name_change_reason (text, attribute, optional)
+  mortality (text, attribute, optional)
+  pmr_d_fields (text, attribute, optional)
+  accrued_interest (decimal, attribute, optional)
+  paid_to_date (date, attribute, optional)
+  last_activity_date (date, attribute, optional)
+  Rule. kind equals Contract.policy_kind. Exactly one applicable detail record per issued contract. Life fields apply only to LIFE; transit_one_flag applies only to FLEX. Undefined PMR group data is retained verbatim without asserted internal semantics.
+
+BenefitDetail [Contracts]
+AH/LIFE benefit subtype attributes and legacy financial groups.
+  benefit_id (id, PK FK, required) -> ContractBenefit.benefit_id
+  kind (text, attribute, required)
+  legacy_group_data (text, attribute, optional)
+  pmr_a_ah_fields (text, attribute, optional)
+  pmr_x_fields (text, attribute, optional)
+  pmr_a_life_fields (text, attribute, optional)
+  pmr_r_fields (text, attribute, optional)
+  pmr_v_fields (text, attribute, optional)
+  pmr_e_life_fields (text, attribute, optional)
+  pmr_f_life_fields (text, attribute, optional)
+  Rule. kind agrees with the contract policy kind.
+
+PremiumDetail [Contracts]
+AH/LIFE premium subtype legacy groups.
+  premium_id (id, PK FK, required) -> ContractPremium.premium_id
+  kind (text, attribute, required)
+  legacy_group_data (text, attribute, optional)
+  pmr_p_ah_fields (text, attribute, optional)
+  pmr_a_life_fields (text, attribute, optional)
+  pmr_b_life_fields (text, attribute, optional)
+  pmr_p_life_fields (text, attribute, optional)
+  pmr_w_fields (text, attribute, optional)
+  Rule. kind agrees with the contract policy kind.
+
+PolicyEvent [Contracts]
+Distinct AH/LIFE policy events retaining source group content.
+  event_id (id, PK, required)
+  contract_id (id, FK, required) -> Contract.contract_id
+  event_date (date, attribute, required)
+  event_kind (text, attribute, required)
+  legacy_group_data (text, attribute, optional)
+  pmr_m0_fields (text, attribute, optional)
+  pmr_m1_fields (text, attribute, optional)
+  pmr_m2_fields (text, attribute, optional)
+  pmr_m3_fields (text, attribute, optional)
+  pmr_m4_fields (text, attribute, optional)
+  pmr_m5_fields (text, attribute, optional)
+  pmr_m6_fields (text, attribute, optional)
+  pmr_m7_fields (text, attribute, optional)
+
+ContractUnderwriting [Contracts]
+An underwriting review of a contract.
+  underwriting_id (id, PK, required)
+  contract_id (id, FK, required) -> Contract.contract_id
+  underwriter (text, attribute, required)
+  reviewed_on (date, attribute, optional)
+
+UnderwritingImage [Contracts]
+Image attached to a specific underwriting review.
+  document_id (id, PK, required)
+  underwriting_id (id, FK, required) -> ContractUnderwriting.underwriting_id
+  image_type (text, attribute, required)
+  file_location (text, attribute, required)
+  received_on (date, attribute, required)
+  karz (text, attribute, optional)
+
+State [Geography]
+State reference data.
+  state_code (text, PK, required)
+  state_name (text, attribute, required)
+
+County [Geography]
+County qualified by state.
+  county_id (id, PK, required)
+  state_code (text, FK, required) -> State.state_code
+  county_code (text, attribute, required)
+  county_name (text, attribute, required)
+  UNIQUE (state_code, county_code)
+
+PostalArea [Geography]
+Postal code associated with a county; a ZIP can span counties.
+  postal_area_id (id, PK, required)
+  county_id (id, FK, required) -> County.county_id
+  postal_code (text, attribute, required)
+  UNIQUE (county_id, postal_code)
+
+OrgUnit [Geography]
+Dated unit in Territory / StateOperation / StateOperationDivision / Region / District hierarchy.
+  org_unit_id (id, PK, required)
+  unit_type (text, attribute, required)
+  unit_name (text, attribute, required)
+  parent_unit_id (id, FK, optional) -> OrgUnit.org_unit_id
+  state_code (text, FK, optional) -> State.state_code
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  Rule. Only TERRITORY has no parent. Required parent types follow TERRITORY > STATE_OPERATION > STATE_DIVISION > REGION > DISTRICT.
+  Rule. State is required for STATE_DIVISION. Child intervals lie within the parent version; parent links are acyclic. Reorganizations create new versions.
+
+RegionPostalArea [Geography]
+Postal coverage of a geographic region.
+  coverage_id (id, PK, required)
+  region_id (id, FK, required) -> OrgUnit.org_unit_id
+  postal_area_id (id, FK, required) -> PostalArea.postal_area_id
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  UNIQUE (region_id, postal_area_id, valid_from)
+  Rule. region_id references an OrgUnit of type REGION.
+
+Employee [Geography]
+Company employee, used for territory coordinators.
+  employee_id (id, PK, required)
+  full_name (text, attribute, required)
+  address (text, attribute, optional)
+  emp_last_name (text, attribute, optional)
+  emp_first_name (text, attribute, optional)
+  emp_middle_inital (text, attribute, optional)
+  emp_address1 (text, attribute, optional)
+  emp_address2 (text, attribute, optional)
+  emp_city (text, attribute, optional)
+  emp_state (text, attribute, optional)
+  emp_zip (text, attribute, optional)
+
+OrgPosition [Geography]
+Dated geographic position with exactly one associate or employee occupant.
+  position_id (id, PK, required)
+  org_unit_id (id, FK, required) -> OrgUnit.org_unit_id
+  role_id (id, FK, required) -> RoleType.role_id
+  level (text, FK, required) -> Level.level
+  associate_id (id, FK, optional) -> Associate.associate_id
+  employee_id (id, FK, optional) -> Employee.employee_id
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  Rule. Exactly one occupant FK is non-null. Territory coordinator uses Employee; state/regional/district coordinator and ASC use Associate.
+  Rule. RoleType.domain is TERRITORY, STATE, REGION, or DISTRICT and must agree with the assigned unit type. Position period lies inside the OrgUnit version.
+
+PositionAssistant [Geography]
+Assistant attached to a dated geographic coordinator position.
+  assistant_id (id, PK, required)
+  position_id (id, FK, required) -> OrgPosition.position_id
+  full_name (text, attribute, required)
+  phone (text, attribute, optional)
+  email (text, attribute, optional)
+
+Contest [SalesSupport]
+Dated production contest.
+  contest_id (id, PK, required)
+  contest_name (text, attribute, required)
+  prize (text, attribute, required)
+  prize_amount (decimal, attribute, optional)
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+
+ContestCriterion [SalesSupport]
+Criterion and threshold for a contest.
+  criterion_id (id, PK, required)
+  contest_id (id, FK, required) -> Contest.contest_id
+  criterion (text, attribute, required)
+  threshold (decimal, attribute, required)
+
+ContestScope [SalesSupport]
+Geographic scope of a contest.
+  scope_id (id, PK, required)
+  contest_id (id, FK, required) -> Contest.contest_id
+  org_unit_id (id, FK, required) -> OrgUnit.org_unit_id
+  UNIQUE (contest_id, org_unit_id)
+
+AssociateContest [SalesSupport]
+Associate participation in a contest.
+  entry_id (id, PK, required)
+  contest_id (id, FK, required) -> Contest.contest_id
+  associate_id (id, FK, required) -> Associate.associate_id
+  UNIQUE (contest_id, associate_id)
+
+Material [SalesSupport]
+Sales material catalog.
+  material_id (id, PK, required)
+  material_name (text, attribute, required)
+  description (text, attribute, required)
+
+AssociateMaterial [SalesSupport]
+Material assigned to an associate.
+  assignment_id (id, PK, required)
+  associate_id (id, FK, required) -> Associate.associate_id
+  material_id (id, FK, required) -> Material.material_id
+  UNIQUE (associate_id, material_id)
+
+Prospect [SalesSupport]
+Sales lead, optionally matched to a canonical account.
+  prospect_id (id, PK, required)
+  associate_id (id, FK, required) -> Associate.associate_id
+  account_id (id, FK, optional) -> Account.account_id
+  prospect_name (text, attribute, required)
+  address (text, attribute, optional)
+  phone (text, attribute, optional)
+  contact_date (date, attribute, required)
+  prospect_address1 (text, attribute, optional)
+  prospect_address2 (text, attribute, optional)
+  prospect_city (text, attribute, optional)
+  prospect_state (text, attribute, optional)
+  prospect_zip (text, attribute, optional)
+
+ProspectItem [SalesSupport]
+Described item associated with a prospect.
+  item_id (id, PK, required)
+  prospect_id (id, FK, required) -> Prospect.prospect_id
+  item_name (text, attribute, required)
+  description (text, attribute, required)
+
+PayAdvance [Payments]
+Named advance paid to an associate.
+  advance_id (id, PK, required)
+  associate_id (id, FK, required) -> Associate.associate_id
+  advance_name (text, attribute, required)
+  amount (decimal, attribute, required)
+
+ContractAdvance [Payments]
+Contract-specific advance legacy groups whose relationship to associate advances is unspecified.
+  contract_id (id, PK FK, required) -> Contract.contract_id
+  legacy_group_data (text, attribute, optional)
+  pmr_g1_fields (text, attribute, optional)
+  pmr_g2_fields (text, attribute, optional)
+  Rule. The source defines PMR_G1/G2 groups only. No link to PayAdvance is asserted.
+
+Invoice [Payments]
+Invoice issued to a billing account, optionally addressed to a customer.
+  invoice_id (id, PK, required)
+  invoice_number (text, attribute, required)
+  billing_account_id (id, FK, required) -> BillingAccount.billing_account_id
+  customer_id (id, FK, optional) -> Customer.customer_id
+  issued_on (date, attribute, required)
+  due_on (date, attribute, required)
+  paid_on (date, attribute, optional)
+  UNIQUE (billing_account_id, invoice_number)
+
+InvoiceDetail [Payments]
+Invoice line for a contract, optionally identifying a premium assessment.
+  detail_id (id, PK, required)
+  invoice_id (id, FK, required) -> Invoice.invoice_id
+  line_number (integer, attribute, required)
+  contract_id (id, FK, required) -> Contract.contract_id
+  premium_id (id, FK, optional) -> ContractPremium.premium_id
+  subtotal (decimal, attribute, required)
+  conversion_pending_flag (boolean, attribute, optional)
+  paid_ahead_flag (boolean, attribute, optional)
+  UNIQUE (invoice_id, line_number)
+  Rule. If premium_id is present its benefit belongs to contract_id. Contract-level invoice lines remain representable.
+
+InvoiceActivity [Payments]
+Distinct activity on an invoice line.
+  activity_id (id, PK, required)
+  detail_id (id, FK, required) -> InvoiceDetail.detail_id
+  occurred_at (timestamp, attribute, required)
+  activity_type (text, attribute, required)
+
+InvoiceGrouping [Payments]
+Allocation of a billing-account remittance to an invoice, interpreting the collapsed source association.
+  grouping_id (id, PK, required)
+  invoice_id (id, FK, required) -> Invoice.invoice_id
+  billing_allocation_id (id, FK, required) -> BillingRemittance.allocation_id
+  applied_amount (decimal, attribute, required)
+  UNIQUE (invoice_id, billing_allocation_id)
+  Rule. Invoice and remittance allocation must refer to the same billing account. Applied totals cannot exceed allocation or invoice amounts.
+
+FinancialInstitution [Payments]
+Financial institution used for a payment or claim event.
+  institution_id (id, PK, required)
+  institution_name (text, attribute, required)
+  address (text, attribute, optional)
+  phone (text, attribute, optional)
+  fi_address1 (text, attribute, optional)
+  fin_address2 (text, attribute, optional)
+  fin_city (text, attribute, optional)
+  fin_state (text, attribute, optional)
+  fin_zip (text, attribute, optional)
+
+Remittance [Payments]
+A dated payment against a contract.
+  remittance_id (id, PK, required)
+  contract_id (id, FK, required) -> Contract.contract_id
+  payer_id (id, FK, required) -> Customer.customer_id
+  institution_id (id, FK, optional) -> FinancialInstitution.institution_id
+  amount (decimal, attribute, required)
+  payment_method (text, attribute, required)
+  payment_date (date, attribute, required)
+  remittance_freq (text, attribute, optional)
+  remittance_date (date, attribute, optional)
+  Rule. The source omits a unique payment-event key; remittance_id distinguishes repeated payments. Amount is an explicit design addition.
+
+BillingRemittance [Payments]
+Allocation of a remittance to a billing account.
+  allocation_id (id, PK, required)
+  remittance_id (id, FK, required) -> Remittance.remittance_id
+  billing_account_id (id, FK, required) -> BillingAccount.billing_account_id
+  allocated_amount (decimal, attribute, required)
+  UNIQUE (remittance_id, billing_account_id)
+  Rule. Allocated totals do not exceed the remittance amount.
+
+Claim [Claims]
+Claim event with settlement status dates.
+  claim_id (id, PK, required)
+  claim_number (text, attribute, required)
+  claim_date (date, attribute, required)
+  settlement_date (date, attribute, optional)
+  wellness_eligibility_date (date, attribute, optional)
+  UNIQUE (claim_number)
+
+CoverageClaim [Claims]
+Specific issued benefit against which a claim is made.
+  coverage_claim_id (id, PK, required)
+  claim_id (id, FK, required) -> Claim.claim_id
+  benefit_id (id, FK, required) -> ContractBenefit.benefit_id
+  UNIQUE (claim_id, benefit_id)
+
+ClaimParticipant [Claims]
+Customer claimant and covered participant for a claim and contract, optionally identifying a benefit.
+  participant_id (id, PK, required)
+  claim_id (id, FK, required) -> Claim.claim_id
+  contract_id (id, FK, required) -> Contract.contract_id
+  coverage_claim_id (id, FK, optional) -> CoverageClaim.coverage_claim_id
+  claimant_id (id, FK, required) -> Customer.customer_id
+  covered_customer_id (id, FK, required) -> Customer.customer_id
+  Rule. If coverage_claim_id is present it matches claim_id and contract_id; the covered customer has applicable BenefitParty coverage on claim_date. Without a benefit link the record retains the source claim/contract-level scope.
+
+ClaimNote [Claims]
+Distinct note on a claim and contract, with an optional benefit link.
+  note_id (id, PK, required)
+  claim_id (id, FK, required) -> Claim.claim_id
+  contract_id (id, FK, required) -> Contract.contract_id
+  coverage_claim_id (id, FK, optional) -> CoverageClaim.coverage_claim_id
+  note_text (text, attribute, required)
+  recorded_on (date, attribute, required)
+  Rule. An optional coverage_claim_id must match the same claim and contract.
+
+ClaimEvent [Claims]
+Claim processing event, optionally involving a financial institution.
+  event_id (id, PK, required)
+  coverage_claim_id (id, FK, required) -> CoverageClaim.coverage_claim_id
+  institution_id (id, FK, optional) -> FinancialInstitution.institution_id
+  occurred_on (date, attribute, required)
+  event_type (text, attribute, required)
+
+ClaimImage [Claims]
+Claim-level document.
+  document_id (id, PK, required)
+  claim_id (id, FK, required) -> Claim.claim_id
+  document_class (text, attribute, required)
+  file_location (text, attribute, required)
+  received_on (date, attribute, required)
+  image_type (text, attribute, optional)
+  processed_date (date, attribute, optional)
+
+ClaimantImage [Claims]
+Document attached to one claimant/participant record.
+  document_id (id, PK, required)
+  participant_id (id, FK, required) -> ClaimParticipant.participant_id
+  file_location (text, attribute, required)
+  received_on (date, attribute, required)
+  date_pending (date, attribute, optional)
+
+Level [Sales]
+Organizational level lookup independent of role.
+  level (text, PK, required)
+  level_name (text, attribute, required)
+  abbreviation (text, attribute, required)
+
+PhoneType [Sales]
+Phone category lookup.
+  phone_type (text, PK, required)
+  description (text, attribute, required)
+
+GeoCode [Geography]
+Geographic code from source; encoding semantics are unspecified.
+  geo_code (text, PK, required)
+
+LegacyPolicyAccount [Contracts]
+Historical account association retained for legacy policies.
+  legacy_link_id (id, PK, required)
+  contract_id (id, FK, required) -> Contract.contract_id
+  account_id (id, FK, required) -> Account.account_id
+  source_system (text, attribute, required)
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  UNIQUE (contract_id, account_id, source_system, valid_from)
+
+AssociateGeography [Geography]
+Independent dated geographic assignment of a writing associate for production accounting.
+  assignment_id (id, PK, required)
+  associate_id (id, FK, required) -> Associate.associate_id
+  org_unit_id (id, FK, required) -> OrgUnit.org_unit_id
+  valid_from (date, attribute, required)
+  valid_to (date, attribute, optional)
+  UNIQUE (associate_id, valid_from)
+  Rule. An associate has at most one effective production geography assignment at a time. Its period lies within the unit version. Premiums retain the assignment used at sale.
+
+4. Diagram index and provenance
+
+In model/erd.pdf, page 1 shows the full model and pages 2-15 cover individual subjects. The overview is also available as model/erd-overview.pdf.
+
+A01 - Account identity and billing (p. 2). Company, Account, AccountRelation, AccountAlias, BillingAccount, AccountBilling, Product, GeoCode, OrgUnit.
+
+A02 - Administrators and eligibility (p. 3). Account, BillingAccount, Administrator, AccountAdmin, BillingAdmin, AccountEligibility, BillingEligibility, AccountProduct, RoleType, Product.
+
+A03 - Customers and employment history (p. 4). Account, Customer, AccountMember, CustomerRelation, CustomerAddress, CustomerAlias, CustomerImage.
+
+A04 - Associates and licensing (p. 5). Company, Associate, AssociateDBA, WritingNumber, License, LicenseWritingNumber, GovernmentAgency, Product, State.
+
+A05 - Servicing and commission entitlements (p. 6). Account, Associate, WritingNumber, ManagerContract, AccountAssociate, AssociateService, AssociateRelation, Customer, CommissionBeneficiary, AssociatePhone, PhoneType, Level, RoleType.
+
+A06 - Products and regulatory rules (p. 7). Product, ProductSeries, ProductPlan, ProductRider, ProductGuideline, SeriesRateRule, GovernmentAgency, AgencyDefinition, PlanAgency.
+
+A07 - Contracts and covered parties (p. 8). Customer, Contract, ContractBenefit, ContractPremium, ContractParty, BenefitParty, ProductPlan, ProductRider, Account, AccountMember, LegacyPolicyAccount, Company, RoleType.
+
+A08 - Commission and production attribution (p. 9). ContractPremium, ManagerContract, WritingNumber, Associate, PremiumCommission, ProductionCredit, OrgPosition, OrgUnit, AssociateGeography, State.
+
+A09 - Geographic positions (p. 10). OrgUnit, State, County, PostalArea, RegionPostalArea, OrgPosition, Employee, Associate, PositionAssistant, RoleType, Level.
+
+A10 - Policy subtypes and underwriting (p. 11). Contract, ContractBenefit, ContractPremium, PolicyDetail, BenefitDetail, PremiumDetail, PolicyEvent, ContractUnderwriting, UnderwritingImage.
+
+A11 - Contests and sales support (p. 12). Associate, OrgUnit, Contest, ContestCriterion, ContestScope, AssociateContest, Prospect, ProspectItem, Material, AssociateMaterial, Account.
+
+A12 - Invoices (p. 13). BillingAccount, Customer, Contract, ContractPremium, Invoice, InvoiceDetail, InvoiceActivity, InvoiceGrouping, BillingRemittance.
+
+A13 - Remittances and advances (p. 14). Contract, Customer, Associate, BillingAccount, FinancialInstitution, Remittance, BillingRemittance, PayAdvance, ContractAdvance.
+
+A14 - Claims (p. 15). Customer, Contract, ContractBenefit, Claim, CoverageClaim, ClaimParticipant, ClaimNote, ClaimEvent, FinancialInstitution, ClaimImage, ClaimantImage.
+
+Assignment. Jean-Claude Franchitti, Database Systems Project Part I - Modeling, CSCI-GA.2433-001, Fall 2026.
+
+Model source. Enterprise Data Architecture - Project Support Material, official Fall 2026 course Demo Programs archive. Retrieved November 9, 2026 from https://cs.nyu.edu/~jcf/classes/CSCI-GA.2433-001/demos/EDAProjectSupportMaterial.zip.

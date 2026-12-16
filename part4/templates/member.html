@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% from 'components.html' import reading_panel %}
+{% block content %}
+<h1>{{ plan.plan_name }}</h1>
+<p class="note">California · Annual premiums in USD</p>
+<form method="post" action="/quotes" id="plan-form" data-base="{{ plan.base_annual_cents }}">
+  {{ csrf() }}
+  <input type="hidden" name="request_id" value="{{ request_id }}">
+  <input type="hidden" name="publication_id" value="{{ reading.publication_id }}">
+  <table>
+    <thead><tr><th>Coverage</th><th class="num">Annual premium</th></tr></thead>
+    <tbody>
+      <tr><td>Base plan (included)</td><td class="num">{{ plan.base_annual_cents|money }}</td></tr>
+      {% for rider in plan.riders %}
+        <tr>
+          <td>
+            <label><input type="checkbox" name="rider" value="{{ rider.rider_id }}"
+              data-cents="{{ rider.annual_cents }}"{% if rider.rider_id in selected %} checked{% endif %}> {{ rider.name }}</label>
+          </td>
+          <td class="num">{{ rider.annual_cents|money }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th>Estimated total</th><td class="num" id="total" aria-live="polite">{{ total|money }}</td></tr></tfoot>
+  </table>
+  {% if change %}
+    <input type="hidden" name="replaces" value="{{ change }}">
+    <p class="note">Getting a new quote replaces your current one.</p>
+  {% endif %}
+  <button>Get quote</button>
+</form>
+{{ reading_panel(reading) }}
+{% endblock %}

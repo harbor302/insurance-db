@@ -1,0 +1,305 @@
+% Name: Yuhan Ma
+% NetID: ym3447
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.68in,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,graphicx,booktabs,tabularx,array,xcolor,fancyhdr,xurl}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{233E53}
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{ink}}{}{0pt}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0pt}{10pt}
+\titlespacing*{\subsection}{0pt}{10pt}{5pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.15}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\footnotesize Database Systems: Project Part III}
+\fancyhead[R]{\footnotesize Ma / Liu}
+\fancyfoot[L]{\footnotesize Yuhan Ma / ym3447 \quad Harbor Liu / hl6597}
+\fancyfoot[R]{\footnotesize \thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\hypersetup{pdftitle={Database Systems Project Part III},pdfauthor={Yuhan Ma and Harbor Liu}}
+\begin{document}
+\section*{Part III. Insurance database and model results}
+Name: Yuhan Ma | NetID: ym3447 | NYU ID: N11061387
+
+Team member: Harbor Liu | NetID: hl6597 | Contact: hl6597@nyu.edu
+
+Course: Database Systems, CSCI-GA.2433-001 | Instructor: Jean-Claude Franchitti | December 3, 2026
+
+We extended the Part II SQLite database with three indexes, a summary table and its refresh history. We grouped 15 MedlinePlus articles by topic and compared diabetes estimates across 62 New York counties. The insurance records are synthetic. The models help analysts review plan information. Pricing and eligibility remain separate decisions in the proposed quote workflow.
+
+\medskip
+\section*{1. Data from Part II}
+We rebuilt all 104 tables from the original SQL and data files. The definitions and sorted rows matched the Part II database.
+
+\par\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.22}
+\noindent\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Layer} & \textbf{Content and grain} & \textbf{Continuity}\\\midrule
+Operational core & 89 original entities; 713 source attribute mappings; 142 original foreign keys and 39 alternate keys & Part I semantics preserved through the Part II relation/\allowbreak{}field/\allowbreak{}rule crosswalks.\\
+Reporting history & Two dated reporting snapshot tables & Part II separated reported values from stable account/\allowbreak{}contract identity.\\
+Hybrid lake & 13 catalog, observation, document and plan-bridge tables & ProductPlan links to county scope, measure scope and evidence versions.\\
+CDC snapshot & 310 observations: 62 New York counties by five measures & 2025 PLACES release; selected estimates refer to 2023; crude adult prevalence percentages.\\
+NLM snapshot & Five XML response envelopes and five original curated texts & Part III also extracts ten additional FullSummary records already present in the same frozen XML.\\
+\bottomrule\end{tabularx}\endgroup\par\medskip
+
+\subsection*{Data interpretation}
+The CDC measures are DIABETES, OBESITY, LPA, CSMOKING and BPHIGH. DIABETES describes diagnosed adult diabetes excluding gestational diabetes; it is not restricted to type 2 diabetes. The NLM Diabetes Type 2 article is contextual reading and does not change the CDC measure definition. PLACES values are model-based geographic estimates, not individual patient labels [7].
+
+The lake manifest covers 16 files. Google Drive also stored the manifest, bringing the total to 17. The catalog tracks 11 source objects and keeps the derived exports separate.
+
+The data cover one year and contain no actual claims outcomes. They support comparisons among counties, but a forecast would require observations over time.
+
+\clearpage
+\section*{2.1 EDA physical database design}
+We kept SQLite for the local database and ran the models on Google Colab. Two reporting tables and six tables for models and results brought the total to 112. The physical diagram shows all 175 foreign keys, including five that reference composite keys.
+
+\par\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.22}
+\noindent\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Technique} & \textbf{Applied choice and rationale} & \textbf{Cost or boundary}\\\midrule
+Covering index & p3\_\allowbreak{}observation\_\allowbreak{}measure\_\allowbreak{}rank begins with measure\_\allowbreak{}id, then descending prevalence, county and source; confidence limits complete the ranking projection. & Additional storage/\allowbreak{}write work. The original county-first access path remains useful for plan joins.\\
+Partial invoice index & p3\_\allowbreak{}invoice\_\allowbreak{}open\_\allowbreak{}due indexes billing account, due date and invoice ID only where paid\_\allowbreak{}on IS NULL. & Closing an invoice removes its entry. Paid-history access still uses inherited indexes.\\
+Partial membership index & p3\_\allowbreak{}membership\_\allowbreak{}open\_\allowbreak{}customer indexes customer/\allowbreak{}account/\allowbreak{}start/\allowbreak{}ID only where valid\_\allowbreak{}to IS NULL. & A caller must also check valid\_\allowbreak{}from <= as\_\allowbreak{}of. No measured scale speedup is claimed for this index.\\
+Clustering /\allowbreak{} key storage & PlanMeasureSummary uses STRICT, WITHOUT ROWID, storing rows by its composite primary key. & This targeted storage choice avoids an unsupported whole-schema migration; SQLite has no separate clustered-index declaration.\\
+Partitioning & No relational partitions are introduced at this scale. Lake objects retain source/\allowbreak{}version paths. & Object-directory organization is not relational partition pruning. Future partitioning requires measured workload and retention needs.\\
+Selective materialization & PlanMeasureSummary and PhysicalRefreshRun provide versioned, explicitly refreshed summaries. & Refresh is required after source or plan-scope changes; no automatic scheduler is claimed.\\
+\bottomrule\end{tabularx}\endgroup\par\medskip
+
+\subsection*{Runtime and integrity}
+Deployment enables foreign keys, WAL and synchronous FULL, and runs ANALYZE. Each writer connection must enable its FK and durability settings. WAL permits readers alongside a writer but SQLite still has one writer at a time; the active database belongs on local storage, not a cloud-synced network filesystem [1-4]. A future multi-writer service would require a measured server-database migration.
+
+The original PK/\allowbreak{}FK, alternate-key, nullability and domain checks remain. vCoreBusinessViolation checks cross-row conditions after complete fixtures/\allowbreak{}transactions; it is a diagnostic view, not a trigger-based enforcement claim for every temporal or aggregate rule.
+
+\clearpage
+\section*{2.1.1 Physical workload measurements}
+Two queries are measured before and after indexing on the same constrained database and data. Both stages run ANALYZE, five warmups and 31 fully fetched repetitions. Before/\allowbreak{}after result hashes must match. The experiment uses one connection and warm-cache wall time; it does not establish concurrent throughput, network performance, cold-start behavior, or a production SLA.
+
+\subsection*{Separate synthetic scale experiment}
+The benchmark adds 120,000 synthetic invoices, making 120,001 total, and 99 relabeled simulated extracts, making 31,000 observation rows. Repeated source values are a workload fixture, not historical health evidence. These rows are not included in the final database. The ranking query returns the top 20 county-extract records across the archive; a real current-release decision query must select an approved extract explicitly.
+
+\par\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.22}
+\noindent\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Scale query} & \textbf{Before median ms} & \textbf{After median ms} & \textbf{Rows}\\\midrule
+County-measure ranking & 1.591375 & 0.010750 & 20\\
+Unpaid invoices by due date & 6.706042 & 0.069458 & 330\\
+\bottomrule\end{tabularx}\endgroup\par\medskip
+
+The ranking plan changes from an indexed search plus a temporary ORDER BY B-tree to a covering-index search by measure. The invoice plan changes from billing-account search plus sorting to the partial due-date index. Identical result hashes verify that these access-path changes preserve the query result. The observed ratios are specific to this synthetic data distribution and test environment.
+
+\par\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.22}
+\noindent\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Bundled small snapshot} & \textbf{Before median ms} & \textbf{After median ms} & \textbf{Interpretation}\\\midrule
+County ranking & 0.021333 & 0.008333 & 20 rows returned from 310 observations.\\
+Unpaid invoice query & 0.001666 & 0.001458 & Zero rows in this fixture; not a meaningful throughput result.\\
+\bottomrule\end{tabularx}\endgroup\par\medskip
+
+The synthetic scale database grows from 22,405,120 to 25,325,568 bytes after index creation, an increase of 2,920,448 bytes (approximately 13.0\%). This illustrates the read/\allowbreak{}storage tradeoff; write-cost measurements are not claimed. Full SQL, parameters, timing ranges, plans and result hashes are retained in physical/\allowbreak{}results.json.
+
+\clearpage
+\section*{2.1.2 Materialization and model integration}
+PlanMeasureSummary has grain (plan\_\allowbreak{}id, source\_\allowbreak{}object\_\allowbreak{}id, measure\_\allowbreak{}id). It stores the count, simple mean, minimum and maximum of county prevalence within the configured plan scope. PhysicalRefreshRun records time, definition version, source-row count and input digest. The refresh obtains the write lock before reading source rows, computes the digest over the detailed plan view, and commits its batch and summary rows atomically.
+
+The sample PLAN\_\allowbreak{}AH scope includes Kings and New York counties. Ten detailed county/\allowbreak{}measure rows produce five summaries. For DIABETES, the unweighted county mean is (12.0 + 8.9)/\allowbreak{}2 = 10.45\%. This is a navigation summary, not a pooled population estimate or individual probability. Different source extracts are not averaged together; published confidence limits remain in the detailed observations, and no combined confidence interval is invented.
+
+Freshness validation checks both input provenance and the actual stored aggregate values against a direct recomputation. Changed input or an altered summary is rejected; a successfully refreshed empty scope is valid. Injected refresh/\allowbreak{}build failures preserve the prior accepted database. Read-only checking does not alter or create a database. A scheduler and production freshness alerts remain future operations work.
+
+\begin{center}\includegraphics[width=\textwidth,height=3.6in,keepaspectratio]{report-assets/analytics_physical_erd.pdf}\end{center}
+{\small Figure 1. Focused analytical extension. The full 112-table diagram is supplied separately as database/\allowbreak{}complete\_\allowbreak{}physical\_\allowbreak{}erd.pdf; zoom that vector page to inspect all keys and FK constraints.\par}
+The six integrated relations contain two AnalyticsRun rows, 15 AnalyticsDocument rows, five AnalyticsTopic rows, 60 AnalyticsTopicTerm rows, 75 AnalyticsDocumentTopic rows, and 62 CountyModelEvaluation rows. Runs retain artifact, code and input hashes; documents retain raw/\allowbreak{}text lineage; county evaluation rows reference original observations.
+
+v\_\allowbreak{}plan\_\allowbreak{}topic\_\allowbreak{}evidence yields 25 topic rows for the five canonical plan documents. v\_\allowbreak{}plan\_\allowbreak{}county\_\allowbreak{}model\_\allowbreak{}evaluation yields two plan-county rows. The integration checks source hashes, original observed values, normalized loading sums, FKs, integrity and the inherited business diagnostic view. Observed prevalence remains separate from modeled output.
+
+\clearpage
+\section*{2.2 Customer quotation and policy workflow}
+\begin{center}\includegraphics[width=\textwidth,height=8.4in,keepaspectratio]{report-assets/quote_workflow.pdf}\end{center}
+{\small Figure 2. Proposed workflow. Rounded boxes are activities/\allowbreak{}states; diamonds are decisions; dashed paths represent exceptions/\allowbreak{}retries. The quotation application, rate service, workflow ledger and outbox are design artifacts, not implemented services.\par}
+\clearpage
+\section*{2.2.1 Business use cases and transaction contract}
+\subsection*{UC-Q1: request and review a versioned offer}
+A customer or authorized associate identifies the parties, selects a ProductPlan and compatible riders, and supplies required information. The quote service checks product eligibility, effective dates, group membership where relevant, and seller authority. An approved product/\allowbreak{}rate-book version supplies rating rules; exceptions go to an underwriter. A versioned offer records coverage, premium/\allowbreak{}currency, payment schedule, terms, expiry and the rules used. No policy is created merely because an offer exists.
+
+UC-Q3 covers revision, expiry and withdrawal. Missing information returns to the customer. Unavailable products or a reviewed decline end the request. Changed coverage creates a new version; an expired or changed offer must be requoted. Acceptance is explicit and applies only to unchanged valid terms. Source catalog premium fields are nullable and do not define a complete rating algorithm, so this submission does not invent a rate formula or fabricated customer quotation.
+
+\subsection*{UC-Q2: accept, bind and deliver a policy}
+Before binding, revalidate the offer, applicable seller license and documents; authorize payment if required. A future idempotency ledger prevents duplicate issuance. One database transaction creates Contract, applicable subtype, owner/\allowbreak{}payer parties, benefits, covered parties, premium assessments and issuance event, then validates and commits. Remote payment/\allowbreak{}document calls must not hold an open database write transaction. A post-commit outbox supports safe settlement and document-delivery retries.
+
+If the write fails, roll back and void any unused payment authorization. If delivery fails after commit, retry against the existing policy ID. A repeated issuance request returns the same policy rather than duplicating coverage. These are proposed application acceptance criteria; Contract.status and the diagnostic view do not implement this state machine.
+
+\par\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.22}
+\noindent\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Activity} & \textbf{Existing relation mapping} & \textbf{Boundary}\\\midrule
+Lead/\allowbreak{}party capture & Prospect, ProspectItem, Customer, CustomerAddress & ProspectItem is not a versioned quote-line relation.\\
+Product and authority & ProductPlan, ProductRider, ProductGuideline, LicenseWritingNumber, ManagerContract & Validate approved terms, state, date and product line.\\
+Group context & AccountMember, AccountBilling & Retain origin membership and routing scope.\\
+Policy issuance & Contract, PolicyDetail, ContractParty, ContractBenefit, BenefitParty, ContractPremium, subtype rows & Atomic aggregate with complete FK paths and matching kinds.\\
+Review and billing & ContractUnderwriting, UnderwritingImage, PolicyEvent, InvoiceDetail, Remittance & Pre-issue review requires proposed workflow storage because ContractUnderwriting references Contract.\\
+\bottomrule\end{tabularx}\endgroup\par\medskip
+
+The analyst uses public health estimates to plan services for a population. The model cannot change an individual policy, premium or coverage decision.
+
+\clearpage
+\section*{3.1 Refined business cases and prioritization}
+For the prevention program proposed in Part II, an analyst needs two things. The topic model helps find articles for review. The county analysis compares the model estimates with published values for the counties that the plan serves.
+
+We first checked whether each idea had suitable data, a defined population and time period, a decision owner and a baseline for comparison. We then weighed the likely benefit against the cost of updating the data and the consequences of a wrong decision.
+
+\par\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.22}
+\noindent\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Candidate} & \textbf{Evidence and success measure} & \textbf{Current decision}\\\midrule
+Document evidence navigation & Public text and lineage are available. Evaluate source relevance and time to find approved supporting material in a future reviewer study. & Prototype now; fitted themes and original-source links are demonstrated. No measured productivity gain is claimed.\\
+County service-capacity analysis & Current public estimates support context and method evaluation. Actual capacity/\allowbreak{}claims outcomes and multiple periods are needed to judge operational benefit. & Exploratory comparison now; defer forecasting or resource-allocation recommendations pending additional validation.\\
+Individual premium or eligibility decisions & Individual outcomes, appropriate rating rules and decision validation are absent. Public county estimates cannot stand in for personal risk. & Outside the present use case; no automated operational adoption.\\
+\bottomrule\end{tabularx}\endgroup\par\medskip
+
+\par\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.22}
+\noindent\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Horizon} & \textbf{Refined business use} & \textbf{Evidence gate}\\\midrule
+Short term & Organize evidence and build reproducible plan/\allowbreak{}county review packets. & Exact source/\allowbreak{}version links, manual source review, transparent scope and uncertainty.\\
+Medium term & Compare additional releases/\allowbreak{}geographies and approved aggregate utilization or claims. & Compatible cohorts and denominators; temporal and geographic holdouts; superiority to simple baselines.\\
+Long term & Evaluate prospective service pilots and product proposals. & Measured business benefit, approved data access, bias review, actuarial validation and human sign-off.\\
+\bottomrule\end{tabularx}\endgroup\par\medskip
+
+\clearpage
+\section*{3.2 Machine learning on unstructured evidence}
+\subsection*{Corpus and preprocessing}
+The primary task is evidence organization from unstructured prose. The five frozen NLM XML envelopes each contain three distinct FullSummary records. Extracting all 15 summaries extends the document layer by ten records while preserving the five Part II canonical text files byte-for-byte. Every document records canonical URL, raw object path/\allowbreak{}hash, extracted text path/\allowbreak{}hash and original-corpus membership. Only NLM public-domain topic summaries are used, with attribution; encyclopedia/\allowbreak{}drug/\allowbreak{}image content is excluded [8].
+
+Training removes the saved title, URL and attribution header and processes summary prose. TF-IDF uses English stop-word removal, unigrams and bigrams, min\_\allowbreak{}df=2, max\_\allowbreak{}df=0.9, sublinear term frequency and L2 normalization. The fitted vocabulary has 939 features. The transformation and fitted model are serialized together so later transformations use the training vocabulary.
+
+\subsection*{Model choice and fitted result}
+Nonnegative matrix factorization approximates the document-feature matrix by nonnegative document-topic and topic-feature matrices. Nonnegative components support interpretable additive themes in this small corpus [5]. Five components are a declared design choice for the evidence collection, not a held-out-selected optimum. NNDSVDa initialization, coordinate descent, tolerance 1e-5 and seed 3447 converge in 27 iterations.
+
+\par\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.22}
+\noindent\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Topic} & \textbf{Leading learned terms} & \textbf{Human interpretation}\\\midrule
+T1 & type diabetes, insulin, diabetes, glucose, type & Diabetes-related content\\
+T2 & tobacco, cigarettes, smoking, quitting, smoke & Tobacco/\allowbreak{}smoking content\\
+T3 & activities, exercise, doing, fitness, activity & Physical-activity content\\
+T4 & pressure, blood pressure, high blood, high, blood & Blood-pressure content\\
+T5 & weight loss, food, obesity, loss, weight & Weight-related content\\
+\bottomrule\end{tabularx}\endgroup\par\medskip
+
+\subsection*{Evaluation boundary}
+Relative in-corpus reconstruction error is 0.614215, compared with 0.872978 for a rank-one baseline. More components improve representational capacity; this is not held-out accuracy. Five random initializations, aligned by maximum cosine assignment, have mean matched cosine approximately 1.000000. This demonstrates numerical stability on a fixed, topic-targeted corpus. The five collection queries already emphasize these health subjects, so recovering five recognizable themes does not establish discovery of new disease relationships or generalization to unseen documents.
+
+No supervised labels or downstream business gains are inferred. A reviewer opens the original source text before using a theme to support a proposal. Relevance studies with independent questions and reviewers, a larger corpus, and drift checks are prerequisites for production search or recommendation claims.
+
+\clearpage
+\section*{3.2.1 Document themes and evidence review}
+\begin{center}\includegraphics[width=\textwidth,height=6.2in,keepaspectratio]{report-assets/text_topics.pdf}\end{center}
+{\small Figure 3. Fitted document-topic loadings for all 15 NLM summaries. Row-normalized loadings support navigation; they are neither probabilities nor disease-risk scores.\par}
+The themes recover recognizable subject groupings, including smoking, activity and blood pressure. Several related topics concern children or pregnancy; their presence does not make them interchangeable with the CDC adult population measures. Canonical topic/\allowbreak{}measure associations remain explicit; additional documents have no unreviewed automatic measure mapping.
+
+A worked query, "quit smoking tobacco nicotine", selects T2 and ranks Quitting Smoking first (cosine 0.348380), Smoking second (0.274355), and Smoking and Youth third (0.224399). It filters by the learned dominant topic, then ranks by TF-IDF cosine. These are similarity scores, not relevance-accuracy estimates. Five examples, source links and the method are retained in validation/\allowbreak{}ml/\allowbreak{}strict-audit/\allowbreak{}. A planner still checks population relevance and the original text.
+
+\clearpage
+\section*{3.2.2 Supplementary county model and evaluation}
+The supplementary task estimates the same-year published DIABETES percentage from BPHIGH, CSMOKING, LPA and OBESITY percentages. There is one row per New York county. DIABETES is excluded from the features. A StandardScaler plus Ridge pipeline regularizes correlated predictors. Five shuffled outer folds (seed 3447) yield one held-out prediction for each of 62 counties. Three inner folds within each outer training set select alpha from 0.01, 0.1, 1, 10 and 100 by MAE. Scaling is fitted inside each training pipeline, preventing outer-test leakage [6].
+
+\par\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.22}
+\noindent\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Nested out-of-fold metric} & \textbf{Ridge} & \textbf{Training-mean baseline}\\\midrule
+MAE, percentage points & 0.352035 & 0.882030\\
+RMSE, percentage points & 0.437507 & 1.261497\\
+R-squared & 0.877096 & -0.021810\\
+\bottomrule\end{tabularx}\endgroup\par\medskip
+
+\begin{center}\includegraphics[width=\textwidth,height=3.6in,keepaspectratio]{report-assets/county_evaluation.pdf}\end{center}
+{\small Figure 4. Nested-CV predictions and baseline comparison. Colors distinguish the five outer folds; the dashed line denotes exact agreement. Each prediction excludes that county from outer-fold training; both models use the same test sets.\par}
+The final deployable Ridge pipeline is selected by five-fold CV over all 62 counties and refitted on all rows; its selected alpha is 0.01. Those fitted predictions are not used as the reported nested out-of-fold performance. Split IDs, fold alphas, predictions, coefficients and units are included with the model artifacts.
+
+Random county folds do not remove spatial dependence, and the predictors/\allowbreak{}target share upstream model-based estimation. The results may be optimistic for new regions or years. This is not a future forecast, independent clinical validation, causal effect or individual-risk estimate. The model does not propagate published CDC uncertainty; no prediction interval is claimed.
+
+\clearpage
+\section*{3.3 Data-lake development and EDA decisions}
+\subsection*{A concrete plan-level review}
+PLAN\_\allowbreak{}AH covers Kings and New York counties in the synthetic scope. Kings has a published modeled DIABETES estimate of 12.0\%, an out-of-fold prediction of 10.657884\%, and an absolute error of 1.342116 percentage points. New York has 8.9\%, 9.085081\%, and 0.185081 percentage points, respectively. The Kings error exceeds the overall MAE substantially. A small average error is therefore insufficient for automatic decisions.
+
+An analyst reviews observed prevalence and source confidence bounds first, compares the model output as an exploratory diagnostic, and opens linked NLM summaries to formulate service-capacity or prevention questions. A product/\allowbreak{}actuarial reviewer decides whether a proposal merits further investigation. These artifacts do not justify a particular intervention, coverage decision or rate change.
+
+\subsection*{Growth without losing provenance}
+The raw snapshot remains immutable. New derived text records, document-topic loadings, county predictions, model files and run manifests form a versioned analytical layer. Runs record source/\allowbreak{}code hashes, parameters, environment and evaluation scope. The original ML run manifest lists selected inputs; supplemental validation/\allowbreak{}complete-input-lineage.json covers every consumed source dependency. AnalyticsDocument ties derived prose to LakeObject, while CountyModelEvaluation references the original observation key. Source estimates and fitted values remain separate. The final database preserves the original snapshot and insurance fixture; benchmark simulation rows are excluded.
+
+Future releases are ingested as new source versions, not replacements. Coverage, units, missingness and hashes are checked before publication; rejected batches remain quarantined. A new model run receives a new ID and preserves its evaluation and source snapshot. Add geography/\allowbreak{}time holdouts before expanding the decision scope. A server-database migration is considered when measured writer contention or recovery requirements exceed the agreed service target; distributed object analytics follows a measured increase in source volume or refresh duration. Streaming needs a real low-latency source and an explicit latency requirement.
+
+\par\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.22}
+\noindent\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Handoff} & \textbf{Identity and validation} & \textbf{EDA use}\\\midrule
+Raw to curated & Source URL/\allowbreak{}version, SHA-256, county FIPS, measure and estimate year; reject duplicate or invalid observations. & LakeObject and normalized LakeObservation preserve the source grain.\\
+Text to model & Canonical topic ID and raw/\allowbreak{}text hashes; preserve the five original documents and track all 15 extracted summaries. & AnalyticsDocument and run-scoped topic tables make every theme traceable.\\
+Model to decision review & Run/\allowbreak{}model hashes, out-of-fold evaluation, observed versus fitted values, source uncertainty and reviewer rationale. & PlanEvidenceScope and PlanEvidenceMeasure expose plan-level evidence without overwriting policy or premium facts.\\
+\bottomrule\end{tabularx}\endgroup\par\medskip
+
+\clearpage
+\section*{3.4 End-to-end reference architecture}
+\begin{center}\includegraphics[width=\textwidth,height=8.3in,keepaspectratio]{report-assets/reference_architecture.pdf}\end{center}
+{\small Figure 5. Business, application, DIKW and infrastructure responsibilities. Google Colab executes the batch prototype; managed server databases and Azure-style object/\allowbreak{}analytics services are future options, not deployed claims.\par}
+\clearpage
+\section*{3.4.1 Architecture contracts and governance}
+The reference architecture defines how each domain hands evidence to the next. Its organizing principle is to preserve source and decision identities while separating transactional authority from analytical suggestions. The prototype executes collection-derived parsing, relational publication, model fitting and cloud batch evaluation; quotation services and production distributed infrastructure remain designs.
+
+\par\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.22}
+\noindent\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Domain} & \textbf{Responsibility and handoff}\\\midrule
+Business & Product planners define the plan/\allowbreak{}county question and expected service benefit; actuarial and underwriting owners approve operational changes.\\
+Application & Collectors and validators publish accepted snapshots; model jobs publish versioned outputs; reviewers use the plan bridge. A future quote service owns offer versions, idempotency and issuance transactions.\\
+DIKW & Data are frozen source objects; information is normalized, scoped evidence; knowledge is evaluated model structure and limitations; wisdom is an accountable human decision with a recorded rationale.\\
+Infrastructure & Local SQLite stores relational state, inherited private Drive holds snapshot replicas, and Google Colab executes the batch analytics prototype. Managed databases and object/\allowbreak{}streaming platforms are prospective workload-driven choices.\\
+\bottomrule\end{tabularx}\endgroup\par\medskip
+
+\par\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.1}
+\noindent\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Control /\allowbreak{} owner} & \textbf{Required practice}\\\midrule
+Data steward & Version raw objects; verify hashes, schema, coverage, units, measure definitions and source rights; quarantine invalid inputs.\\
+Database owner & Enable per-connection FK/\allowbreak{}durability policies, check transaction invariants, preserve refresh audit history, and test backups/\allowbreak{}rollback.\\
+Model reviewer & Inspect leakage, baselines, validation scope, corpus size and uncertainty; keep observed values separate from model estimates.\\
+Product/\allowbreak{}actuarial approver & Record rationale and maintain human control over operational decisions; no automatic individual action from county/\allowbreak{}text scores.\\
+Platform owner & Apply least privilege, record runs and costs, retain reproducible outputs, release temporary compute, monitor drift and maintain rollback versions.\\
+\bottomrule\end{tabularx}\endgroup\par\medskip
+
+\clearpage
+\section*{3.5 Cloud analytics on Google Colab}
+We sent the public lake files, training code and two synthetic plan links to Colab. The insurance database stayed local. The notebook extracted FullSummary text from XML, removed duplicate URLs, trained NMF and Ridge, and displayed both charts. It saved the model files, tables and checksums for download.
+
+\par\begingroup\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.22}
+\noindent\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+\textbf{Cloud evidence} & \textbf{Recorded result}\\\midrule
+Execution completion & December 3, 2026, 16:25:53 UTC (11:25:53 Eastern).\\
+Runtime & Google Colab hosted CPU; Linux; approximately 12.67 GB system RAM displayed by the runtime.\\
+Source identity & Cloud and local source-script SHA-256 agree.\\
+Numerical agreement & Downloaded cloud text and county metrics agree with local results within 1e-9 tolerance.\\
+Retained artifacts & cloud/\allowbreak{}executed\_\allowbreak{}cloud\_\allowbreak{}analytics.ipynb, cloud/\allowbreak{}results/\allowbreak{}, cloud/\allowbreak{}cloud\_\allowbreak{}validation.json and runtime screenshots.\\
+Lifecycle & Outputs were downloaded before the task runtime was disconnected/\allowbreak{}deleted; the interface returned to a reconnect state.\\
+\bottomrule\end{tabularx}\endgroup\par\medskip
+
+The local and cloud runs used the same training script. Colab resources can vary [9], so we compared model metrics across runs.
+
+\medskip
+\section*{4. Verification}
+The database passed 37 positive cases, ten negative constraint tests and three checks for business rule violations. We reconstructed all 310 observations. Eight refresh tests covered cases such as stale data, an empty service area and a failed write. Eight integration tests checked how the database handles failed updates and pending writes. The plan views returned 25 topic rows for five documents and two county rows. The database had no foreign key violations.
+
+A second Colab run loaded the two saved models, verified 32 file hashes and recomputed the text and county metrics. The notebook and the original results are in cloud/\allowbreak{}model-verification/\allowbreak{}.
+
+We also reproduced all 62 fitted values from the Ridge coefficients and checked that each plan row used a prediction from a held-out county. The checks covered 60 topic terms and 75 document-topic scores.
+
+A full run of run\_\allowbreak{}all.py reproduced the original model metrics within 1e-9. All 112 tables matched after excluding run IDs, timestamps and artifact hashes. See validation/\allowbreak{}end-to-end-reproduction.json for the comparison.
+
+\clearpage
+\section*{References}
+Jean-Claude Franchitti, Database Systems Project, Parts II and III, CSCI-GA.2433-001, Fall 2026. The team used the database and data lake from Part II.
+
+\noindent\textbf{[1] SQLite: Query Planning}\par\url{https://www.sqlite.org/queryplanner.html}\par\medskip
+\noindent\textbf{[2] SQLite: Partial Indexes}\par\url{https://www.sqlite.org/partialindex.html}\par\medskip
+\noindent\textbf{[3] SQLite: WITHOUT ROWID Optimization}\par\url{https://www.sqlite.org/withoutrowid.html}\par\medskip
+\noindent\textbf{[4] SQLite: Write-Ahead Logging}\par\url{https://www.sqlite.org/wal.html}\par\medskip
+\noindent\textbf{[5] scikit-learn: Non-negative matrix factorization}\par\url{https://scikit-learn.org/stable/modules/decomposition.html#nmf}\par\medskip
+\noindent\textbf{[6] scikit-learn: Cross-validation}\par\url{https://scikit-learn.org/stable/modules/cross_validation.html}\par\medskip
+\noindent\textbf{[7] CDC: PLACES Methodology}\par\url{https://www.cdc.gov/places/methodology/index.html}\par\medskip
+\noindent\textbf{[8] NLM: Using MedlinePlus Content}\par\url{https://medlineplus.gov/about/using/usingcontent/}\par\medskip
+\noindent\textbf{[9] Google: Colab FAQ}\par\url{https://research.google.com/colaboratory/faq.html}\par\medskip
+The National Library of Medicine provided the MedlinePlus summaries. County estimates came from the 2025 CDC PLACES release.
+
+\end{document}

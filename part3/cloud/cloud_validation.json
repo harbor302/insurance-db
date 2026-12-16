@@ -1,0 +1,13 @@
+{
+  "status": "pass",
+  "notebook_url": "https://colab.research.google.com/drive/1TOBWDvS9um7lvBjTbIeF5duEDnsdeV3g",
+  "executed_code_cells": 4,
+  "archive_sha256": "c82bdeb33772441cda6e8fadf0ed220b6279d0a984f14f810f7515ab0ac01724",
+  "script_sha256": "cabd05661169a6d2d877218226d0e2e5650ca5774b67ac69064aa683ab3e6c83",
+  "metrics_match_tolerance": 1e-09,
+  "shutdown": "confirmed: Disconnect and delete runtime selected; final UI shows Reconnect",
+  "shutdown_evidence": "evidence/03-runtime-released.jpg",
+  "shutdown_date_local": "2026-12-03 America/New_York",
+  "notebook_download_sha256": "e8ea4f4c8151017e08390d888af3834b93d5655aafbf7dbd69c5d14845113c52",
+  "scope": "Public lake and synthetic plan-scope links only; no insurance database uploaded."
+}

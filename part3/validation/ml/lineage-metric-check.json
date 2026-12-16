@@ -1,0 +1,6 @@
+{
+  "overall": "pass",
+  "scope": "Standard-library independent file hashes, county OOF MAE/RMSE/R2 arithmetic and outer-fold disjointness. Does not include model reload or NMF recomputation.",
+  "output_files_checked": 32,
+  "county_predictions": 62
+}

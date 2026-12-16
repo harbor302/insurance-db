@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2240" height="1220" viewBox="0 0 1120 610" role="img" aria-labelledby="title description">
+  <!-- Export on macOS: sips -s format png business-workflow.svg -o business-workflow.png -->
+  <title id="title">Plan reading approval and quote-to-policy workflow</title>
+  <desc id="description">Staff submit a changed text file. The worker validates and deduplicates the file, retrains the topic model, and sends a candidate to the reviewer. Only approval publishes a new reading version in SQLite. The customer views the current approved reading, chooses optional riders, and accepts a current simulated quote. The system issues a policy in one idempotent transaction.</desc>
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .lane { fill: #f5f8f6; stroke: #d9e6df; }
+      .role-fill { fill: #e7f1eb; }
+      .role { font-size: 22px; font-weight: 700; fill: #115449; }
+      .card { fill: #fff; stroke: #9fbdb2; stroke-width: 1.4; }
+      .outcome { fill: #fffaf0; stroke: #d9c6a2; stroke-width: 1.4; }
+      .commit { fill: #115449; }
+      .name { font-size: 21px; font-weight: 700; fill: #173630; }
+      .note { font-size: 17px; fill: #3b5851; }
+      .inverse { fill: #fff; }
+      .light { fill: #e7f3ef; }
+      .tip { fill: #527a70; }
+      .edge { fill: none; stroke: #527a70; stroke-width: 2.3; stroke-linejoin: round; }
+      .return { stroke-dasharray: 5 4; }
+      .label { font-size: 16px; fill: #3b5851; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="610" fill="#fff"/>
+  <g id="lanes">
+    <rect class="lane" x="16" y="16" width="1088" height="162" rx="9"/>
+    <rect class="lane" x="16" y="188" width="1088" height="153" rx="9"/>
+    <rect class="lane" x="16" y="351" width="1088" height="243" rx="9"/>
+    <path class="role-fill" d="M25 17H153V177H25a8 8 0 0 1-8-8V25a8 8 0 0 1 8-8Z"/>
+    <path class="role-fill" d="M25 189H153V340H25a8 8 0 0 1-8-8V197a8 8 0 0 1 8-8Z"/>
+    <path class="role-fill" d="M25 352H153V593H25a8 8 0 0 1-8-8V360a8 8 0 0 1 8-8Z"/>
+    <text class="role" x="33" y="84">Staff and</text>
+    <text class="role" x="33" y="109">worker</text>
+    <text class="role" x="33" y="272">Reviewer</text>
+    <text class="role" x="33" y="480">Customer</text>
+  </g>
+  <g id="paths">
+    <path class="edge" d="M377 76H399"/>
+    <path class="tip" d="M399 76L390.5 71.5L390.5 80.5Z"/>
+    <path class="edge" d="M602 76H624"/>
+    <path class="tip" d="M624 76L615.5 71.5L615.5 80.5Z"/>
+    <path class="edge" d="M827 76H849"/>
+    <path class="tip" d="M849 76L840.5 71.5L840.5 80.5Z"/>
+    <path class="edge" d="M501 108V128"/>
+    <path class="tip" d="M501 128L505.5 119.5L496.5 119.5Z"/>
+    <path class="edge return" d="M400 146H276V109"/>
+    <path class="tip" d="M276 109L271.5 117.5L280.5 117.5Z"/>
+    <path class="edge" d="M963 108V216"/>
+    <path class="tip" d="M963 216L967.5 207.5L958.5 207.5Z"/>
+    <path class="edge" d="M850 251H808"/>
+    <path class="tip" d="M808 251L816.5 255.5L816.5 246.5Z"/>
+    <path class="edge" d="M602 251H542"/>
+    <path class="tip" d="M542 251L550.5 255.5L550.5 246.5Z"/>
+    <path class="edge" d="M963 283V297"/>
+    <path class="tip" d="M963 297L967.5 288.5L958.5 288.5Z"/>
+    <path class="edge" d="M276 283V391"/>
+    <path class="tip" d="M276 391L280.5 382.5L271.5 382.5Z"/>
+    <path class="edge" d="M377 425H399"/>
+    <path class="tip" d="M399 425L390.5 420.5L390.5 429.5Z"/>
+    <path class="edge" d="M602 425H624"/>
+    <path class="tip" d="M624 425L615.5 420.5L615.5 429.5Z"/>
+    <path class="edge" d="M827 425H849"/>
+    <path class="tip" d="M849 425L840.5 420.5L840.5 429.5Z"/>
+    <path class="edge" d="M1020 458V522"/>
+    <path class="tip" d="M1020 522L1024.5 513.5L1015.5 513.5Z"/>
+    <path class="edge return" d="M884 458V494H726V459"/>
+    <path class="tip" d="M726 459L721.5 467.5L730.5 467.5Z"/>
+  </g>
+  <g id="intake">
+    <rect class="card" x="175" y="44" width="202" height="64" rx="7"/>
+    <text class="name" x="276" y="71" text-anchor="middle">New .txt file</text>
+    <text class="note" x="276" y="94" text-anchor="middle">Watched folder or form</text>
+    <rect class="card" x="400" y="44" width="202" height="64" rx="7"/>
+    <text class="name" x="501" y="71" text-anchor="middle">Check new text</text>
+    <text class="note" x="501" y="94" text-anchor="middle">Validate and deduplicate</text>
+    <rect class="card" x="625" y="44" width="202" height="64" rx="7"/>
+    <text class="name" x="726" y="71" text-anchor="middle">Retrain model</text>
+    <text class="note" x="726" y="94" text-anchor="middle">TF-IDF and NMF</text>
+    <rect class="card" x="850" y="44" width="225" height="64" rx="7"/>
+    <text class="name" x="962.5" y="71" text-anchor="middle">Build candidate</text>
+    <text class="note" x="962.5" y="94" text-anchor="middle">Plan reading update</text>
+    <rect class="outcome" x="400" y="129" width="202" height="32" rx="6"/>
+    <text class="label" x="501" y="151" text-anchor="middle">Skip invalid or duplicate</text>
+    <text class="label" x="338" y="139" text-anchor="middle">Corrected text</text>
+  </g>
+  <g id="review">
+    <rect class="card" x="850" y="217" width="225" height="66" rx="7"/>
+    <text class="name" x="962.5" y="246" text-anchor="middle">Review candidate</text>
+    <text class="note" x="962.5" y="269" text-anchor="middle">Source and model version</text>
+    <rect class="card" x="602" y="217" width="205" height="66" rx="7"/>
+    <text class="name" x="704.5" y="246" text-anchor="middle">Approve update</text>
+    <text class="note" x="704.5" y="269" text-anchor="middle">Record time and reason</text>
+    <rect class="commit" x="175" y="217" width="366" height="66" rx="7"/>
+    <text class="name inverse" x="358" y="246" text-anchor="middle">Publish reading version</text>
+    <text class="note light" x="358" y="269" text-anchor="middle">Update current plan reading in SQLite</text>
+    <rect class="outcome" x="850" y="298" width="225" height="32" rx="6"/>
+    <text class="label" x="962.5" y="320" text-anchor="middle">Reject, keep current reading</text>
+  </g>
+  <g id="quote-to-policy">
+    <rect class="card" x="175" y="392" width="202" height="66" rx="7"/>
+    <text class="name" x="276" y="421" text-anchor="middle">Open PLAN_AH</text>
+    <text class="note" x="276" y="444" text-anchor="middle">See approved material</text>
+    <rect class="card" x="400" y="392" width="202" height="66" rx="7"/>
+    <text class="name" x="501" y="421" text-anchor="middle">Choose coverage</text>
+    <text class="note" x="501" y="444" text-anchor="middle">Optional riders</text>
+    <rect class="card" x="625" y="392" width="202" height="66" rx="7"/>
+    <text class="name" x="726" y="421" text-anchor="middle">Get demo quote</text>
+    <text class="note" x="726" y="444" text-anchor="middle">Fixed demo rates</text>
+    <rect class="card" x="850" y="392" width="225" height="66" rx="7"/>
+    <text class="name" x="962.5" y="421" text-anchor="middle">Accept offer</text>
+    <text class="note" x="962.5" y="444" text-anchor="middle">Current and unexpired</text>
+    <text class="label" x="807" y="516" text-anchor="middle">Refresh stale or expired offer</text>
+    <rect class="commit" x="842" y="523" width="233" height="60" rx="7"/>
+    <text class="name inverse" x="958.5" y="549" text-anchor="middle">Issue one policy</text>
+    <text class="note light" x="958.5" y="572" text-anchor="middle">Atomic, same result on retry</text>
+  </g>
+</svg>

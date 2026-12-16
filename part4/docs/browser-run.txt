@@ -1,0 +1,37 @@
+plan_id  baseline_scores
+-------  ---------------
+PLAN_AH  25
+run_id       documents  scored  decision  edition
+-----------  ---------  ------  --------  -------
+text-nmf-v1  15         15      baseline  1
+text-nmf-v2  16         16      approved  2
+text-nmf-v3  16         16      rejected
+filename                            state    detail
+----------------------------------  -------  -----------
+blood-pressure-resource-update.txt  trained  text-nmf-v2
+edition  run_id       title                           similarity
+-------  -----------  ------------------------------  ----------
+1        text-nmf-v1  Diabetes Type 2
+2        text-nmf-v2  Blood Pressure Resource Update
+2        text-nmf-v2  High Blood Pressure             0.4824
+2        text-nmf-v2  Obesity                         0.1375
+previous_cents  revised_cents  previous_issued  revised_issued
+--------------  -------------  ---------------  --------------
+81600           91200          0                1
+contract_number                      status  edition  run_id       quoted_cents  written_cents  premiums  issue_events
+-----------------------------------  ------  -------  -----------  ------------  -------------  --------  ------------
+P4-9BBDFD57D4544D6D8F98C2C045F1C7BC  ACTIVE  2        text-nmf-v2  91200         91200.0        3         1
+contract_number                      benefit_kind       annual_usd  state
+-----------------------------------  -----------------  ----------  -----
+P4-9BBDFD57D4544D6D8F98C2C045F1C7BC  BASE               768.00      CA
+P4-9BBDFD57D4544D6D8F98C2C045F1C7BC  DEPENDENT          48.00       CA
+P4-9BBDFD57D4544D6D8F98C2C045F1C7BC  SPECIFIED_DISEASE  96.00       CA
+integrity_check
+---------------
+ok
+foreign_key_violations
+----------------------
+0
+business_rule_violations
+------------------------
+0

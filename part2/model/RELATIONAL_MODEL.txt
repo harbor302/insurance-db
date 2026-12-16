@@ -1,0 +1,117 @@
+Insurance operational relational model
+Database Systems Project Part II
+
+1. Translation from the submitted Part I model
+
+The source is the model/model.json member of ma_liu_p1_su26.zip. The installed
+schema retains all 89 source relations, 713 source attributes, 142 source
+foreign keys, and 39 declared alternate keys. See core_crosswalk.csv for
+every source attribute and its target relation and column. core_relations.csv
+lists the 91 core relations and their keys. The source model is available in
+the Part I submission and does not need to accompany this submission.
+
+Each entity maps to a relation. A required many-to-one link becomes a
+non-null foreign key. An optional link permits null. Source associative
+entities remain relations with both endpoints and their own relationship
+facts. PolicyDetail, BenefitDetail, PremiumDetail, and ContractAdvance keep
+a primary key that is also a foreign key, allowing at most one extension
+per parent. The foreign keys restrict parent deletion to protect policy,
+financial and historical references.
+
+The target is SQLite 3.37 or later. IDs are opaque nonempty text. Dates use
+YYYY-MM-DD and timestamps use YYYY-MM-DDTHH:MM:SSZ. Booleans use 0 or 1
+inside STRICT tables. Decimal values use exact signed decimal text because
+SQLite has no fixed-point DECIMAL storage type. The stored text preserves
+decimal precision. Use an exact-decimal operation, such as Python Decimal,
+for monetary sums and allocation totals. Digit-and-sign checks enforce the
+nonnegative premium and (0,1] share rules without floating-point conversion.
+
+2. Functional dependencies and optimization
+
+The catalog keeps Product, ProductSeries, and ProductPlan at separate
+grains. plan_id determines the plan attributes and series_id. The series_id
+determines line_of_business and the series attributes, and line_of_business
+determines the product attributes. Storing the line or its description
+again on every plan would introduce a transitive dependency. A plan can
+reach the line by joining to ProductSeries. Declared alternate keys such as
+(series_id, plan_name) are retained.
+
+Account membership, scoped routing, policy parties, benefit coverage and
+premium assessments remain independent relationship or event facts. This
+preserves their different determinants and update schedules. For example,
+membership_id determines one dated employment episode. The alternate key
+(account_id, customer_id, valid_from) allows an employee to leave and
+return without overwriting earlier episodes. The policy keeps the ID of
+the originating episode. A premium points to its seller's writing contract
+through the seller assignment rather than copying the seller name into
+each assessment.
+
+AccountReportingSnapshot receives five Part I Account reporting values.
+They are annualized_premuim, total_policy_count, pending_annualized_premium,
+penetration_percentage, and no_fsa_participants. The Part I source spelling
+annualized_premuim is preserved. Each observation is identified by
+(account_id, source_system, observed_at). Account holds the business
+identity and current metadata. It can be joined to any selected observation
+by account_id and the source/time selector. This keeps source-reported
+estimates and counts at the observation grain and avoids replacing them
+as the operational account is edited. No aggregation formula, timestamp
+or unit is inferred from a legacy value.
+
+The source Contract.modal_premium similarly moves to ContractBillingSnapshot
+with (contract_id, source_system, observed_at) as its key. The observation
+keeps the billing method applicable when it was recorded. The actual
+transaction must continue to reference assessment rows and distinguish
+those from reported historical values. The persisted snapshots are
+deliberate observed facts rather than redundant live totals.
+
+Conditional dependencies are preserved with explicit integrity diagnostics
+where the original optional scope is meaningful. In InvoiceDetail, if
+premium_id is supplied, that assessment determines the benefit and its
+contract. With no assessment, contract_id is still the line's subject.
+If ClaimParticipant or ClaimNote provides coverage_claim_id, it determines
+the claim and the coverage's contract. An unpopulated coverage_claim_id keeps the
+claim/contract-level scope. The diagnostic view finds disagreement between
+the narrow and broad scope on the committed database. This preserves both
+Part I use cases without assuming the narrower link is always present.
+
+Key and domain preservation is checked systematically. Candidate keys,
+local checks and some functional dependencies are confirmed from the
+source. The internal structure of the opaque legacy groups remains
+unspecified. Normal form conclusions are limited to the stated dependencies.
+The data lake catalog and added normalization are documented in the
+project report and hybrid schema.
+
+Foreign-key indexes support joins and parent-side referential checks.
+An index is added only when a primary-key or alternate-key index does
+not already start with the same foreign-key column. This does not add a
+business uniqueness constraint or assert a measured speedup.
+
+3. Verification and enforcement boundary
+
+create_core.sql enforces primary keys, source alternate keys, restrictive
+foreign keys, nullability, primitive domains and selected within-row
+rules. core_quality.sql adds vCoreBusinessViolation for cross-row snapshot
+checks, including conflicting billing/membership dates, role domains,
+coverage scope, plan/rider agreement, selling authorization, reporting
+chains and production geography. part1_rule_crosswalk.csv distinguishes
+implemented checks from remaining business rules. The diagnostic view does
+not prevent a write. Production use would require suitable transaction
+logic for the remaining rules, including retention and allocation totals.
+The fixture is fictional. Optional legacy account, banking, credit-card
+and identity fields can be structurally retained without loading real
+identifiers or financial credentials.
+
+Seeded data exercise the 33 Part I business scenarios using representative
+fictional records, plus claim, payment and snapshot paths. A passing
+scenario confirms that the sample state is representable and queryable.
+The checks are not evidence that all possible invalid data states are
+blocked by the database engine.
+
+Reproduce the core checks with Python 3 and SQLite 3.37 or later.
+
+    python3 -B model/verify_core.py
+
+Regenerate schema and crosswalks from an authorized copy of the Part I
+submission if desired.
+
+    python3 -B model/generate_core.py /path/to/ma_liu_p1_su26.zip

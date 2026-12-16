@@ -1,0 +1,25 @@
+{
+  "status": "pass",
+  "tables": 112,
+  "analytics_rows": {
+    "AnalyticsDocument": 15,
+    "AnalyticsDocumentTopic": 75,
+    "AnalyticsRun": 2,
+    "AnalyticsTopic": 5,
+    "AnalyticsTopicTerm": 60,
+    "CountyModelEvaluation": 62
+  },
+  "plan_topic_rows": 25,
+  "plan_county_rows": 2,
+  "foreign_key_violations": 0,
+  "core_business_violations": 0,
+  "physical_stage_database_sha256": "afa63abb10069841a350ba38176303a4af47c86a81d3681e1b2670252d983206",
+  "source_snapshot_sha256": "13ce41c0fd106fc0cfcb50a8f5ef05a015f5ef8d58e4df5c51f07865ccc58bf7",
+  "source_snapshot_method": "SQLite online backup",
+  "integrated_database_sha256": "c0403ce8be93b69837fa9967cd6c1d7b9a804dd7101ea110e74d5d294fa06fe1",
+  "model_artifact_hashes": {
+    "text_topics": "542e893f1d0dd19096ecb9628e5d76ed0e080cc844ba6ca9f5601963077894fd",
+    "county_ridge": "a32c5478f7cf1043dd91cfd67c8f50749a127b91963d9fbaad481d971954d490"
+  },
+  "manifest_output_files_verified": 32
+}

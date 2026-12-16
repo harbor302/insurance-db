@@ -1,0 +1,28 @@
+{
+  "method": "Transform query with the frozen TF-IDF and NMF; select documents with the same dominant topic; rank by TF-IDF cosine, then document ID for ties.",
+  "queries": [
+    {
+      "query_id": "Q1",
+      "query": "blood sugar insulin glucose"
+    },
+    {
+      "query_id": "Q2",
+      "query": "quit smoking tobacco nicotine"
+    },
+    {
+      "query_id": "Q3",
+      "query": "physical activity exercise fitness"
+    },
+    {
+      "query_id": "Q4",
+      "query": "blood pressure arteries"
+    },
+    {
+      "query_id": "Q5",
+      "query": "body weight obesity food"
+    }
+  ],
+  "scope": "Worked evidence-discovery examples on the fitted corpus. No relevance labels, held-out retrieval accuracy, or probabilities are claimed.",
+  "out_of_vocabulary_behavior": "A real interface should report insufficient vocabulary coverage and offer direct source browsing; these fixed queries have nonzero vectors.",
+  "fit_or_model_change": false
+}

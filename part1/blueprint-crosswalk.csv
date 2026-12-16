@@ -1,0 +1,116 @@
+source_name,domain,proposed_mapping,status,note
+Account-h,Account,Account,mapped,"Account preserves the business identity including CompanyCode. Source-defined employee, tax, industry, contact, plan-year, status and service fields are retained individually. Source aggregate/derived values remain identified snapshots; formulas are not supplied for every aggregate."
+BillingAccount-h,Account,BillingAccount,mapped,"BillingAccount preserves both billing-name components, address, GeoCode, dated geographic scope and all source-defined flags, contact data, tax/group IDs and operational dates. Geography is represented by a typed dated OrgUnit."
+CompanyCode,Account,Company,mapped,Company maps CompanyCode/CompanyName and retains LegacyCompanyNo as a descriptive source attribute.
+AccountRelation,Account,AccountRelation,mapped,Two typed Account FKs resolve complete child and parent identity; source lacks distinct parent CompanyCode.
+AccountLegacyAlias,Account,AccountAlias,mapped,"AccountAlias preserves each original source occurrence and its complete original_record snapshot, with explicit source alias name/address/contact fields. source_system/source_record_id/source_version retain provenance and distinguish original occurrences."
+Account_BillingAccount,Account,AccountBilling,mapped,"AccountBilling preserves source routing/settings including reimbursement, enrollment, tax and fee attributes. Explicit product-line/employee-class scope and valid_to complete the page 6 routing cases."
+Account_Member,Account,AccountMember,mapped,Dated Customer/Account membership supports concurrent jobs and re-entry.
+AccountEligibility,Account,AccountEligibility,mapped,Account plus start/end dates and description.
+BillingAccountEligibility,Account,BillingEligibility,mapped,BillingAccount plus start/end dates and description.
+Account_Product,Account,AccountProduct,mapped,Dated Account/Product association.
+AcctAdmin,Account,Administrator,consolidated,"Administrator consolidates AcctAdmin and BAcctAdmin. Individual source name/address components, phone/email, FaxNumber and Gender are retained; AccountAdmin preserves account-specific assignments."
+AdminRole,Account,RoleType,consolidated,RoleType domain ADMIN preserves source role identity.
+Acct_AcctAdmin,Account,AccountAdmin,mapped,AccountAdmin links an account to an administrator and role for a product line and time period.
+BAcctAdmin,Account,Administrator,consolidated,"Administrator consolidates AcctAdmin and BAcctAdmin while BillingAdmin preserves billing-specific assignments. Source name/address components, phone/email, FaxNumber and Gender are retained."
+BAcct_BAcctAdmin,Account,BillingAdmin,mapped,Collapsed BillingAccount/BAcctAdmin association.
+Customer,Customer,Customer,mapped,"Customer preserves source name components, DOB, contact/tax details, identifiers, dates and individually named opaque PMR_N/Y groups. Surrogate identity and customer_type permit the page 9 trust without requiring natural-person fields."
+CustomerRelation,Customer,CustomerRelation,mapped,Two Customer FKs with relationship type and validity interval.
+CustomerAlias,Customer,CustomerAlias,mapped,CustomerAlias preserves original record/provenance and the individual source alias name/DOB/contact/tax attributes.
+CustomerAddress,Customer,CustomerAddress,partial,"CustomerAddress preserves source structured address and AnnualStartDate/AnnualEndDate separately from generic validity dates, plus opaque PMR_Z data. Whether the original annual dates imply recurring seasonal intervals remains unspecified."
+CustomerImage,Customer,CustomerImage,mapped,CustomerImage has a typed customer_id owner link and preserves DocumentID/type/location/receipt date.
+Associate-h,Associate,Associate,mapped,"Associate retains source first/last/middle/suffix components, DOB and tenure date alongside display full_name."
+WritingNumber,Associate,WritingNumber,mapped,"WritingNumber preserves company/number identity, Associate/DBA references and source issue/status/vesting/termination/reinstatement/no-pay-rate attributes."
+ManagerContract,Associate,ManagerContract,mapped,"ManagerContract preserves full writing-number/SitCode/Level/IssueDate identity, full parent self-link, source Role FK, contract signing/processing dates and CommissionCode. Source Associate identity is derived through WritingNumber under an agreement invariant. RoleType uses ACCOUNT_ASSOCIATE domain."
+Account_Associate,Associate,AccountAssociate,mapped,"AccountAssociate preserves Account/ManagerContract assignment, ACCOUNT_ASSOCIATE-domain role and StartDate/StopDate."
+AssociateRole,Associate,RoleType,consolidated,RoleType uses ACCOUNT_ASSOCIATE domain to preserve source AssociateRole values and descriptions for account assignments and ManagerContract.
+AssociateService,Associate,AssociateService,mapped,Child of a dated Account_Associate assignment; source includes LastServiceDate and ServiceType.
+AssocRelation,Associate,AssociateRelation,mapped,Two Associate FKs with relationship type and effective dates.
+Assoc_DBAs,Associate,AssociateDBA,mapped,"AssociateDBA retains source DBA identity, tax/contact/address, Consolidated Associate ID, description, national-insurance ID and StartDate. Added valid_to supports history."
+AssocPhone,Associate,AssociatePhone,mapped,Associate plus PhoneType and PhoneNumber.
+PhoneType,Associate,PhoneType,mapped,Lookup of phone categories.
+License,Associate,License,mapped,Source key LicenseState/LicenseNumber; agency/product line and issue/expiration dates.
+License_WritingNumber,Associate,LicenseWritingNumber,mapped,Collapsed many-to-many association between licenses and writing numbers.
+GovernmentAgency,Associate,GovernmentAgency,mapped,AgencyID and contact attributes.
+GovAgencyDefinition,Associate,AgencyDefinition,mapped,Source shows AgencyID and Definition in identifier region; preserve multiple definitions.
+Material,Associate,Material,mapped,MaterialName and description.
+AssocMaterial,Associate,AssociateMaterial,mapped,Collapsed Associate/Material many-to-many association.
+Prospect,Associate,Prospect,mapped,Prospect identity/address/contact date plus Account and Associate links.
+ProspectItem,Associate,ProspectItem,mapped,Prospect plus ItemName and description.
+PayAdvance,Associate,PayAdvance,mapped,PayAdvanceName scoped to Associate; Amount.
+Level,Associate,Level,mapped,Level code/name/abbreviation; distinguish hierarchy level from role.
+Territory,Geography and staffing,OrgUnit,consolidated,UnitType TERRITORY; source start/end dates become unit version validity.
+StateOperation,Geography and staffing,OrgUnit,consolidated,UnitType STATE_OPERATION; parent is Territory.
+StateOperationDivision,Geography and staffing,OrgUnit,consolidated,UnitType STATE_DIVISION; parent StateOperation plus State FK.
+Region,Geography and staffing,OrgUnit,consolidated,UnitType REGION; parent StateOperationDivision.
+District,Geography and staffing,OrgUnit,consolidated,UnitType DISTRICT; parent Region.
+State,Geography and staffing,State,mapped,StateCode/StateName.
+County,Geography and staffing,County,mapped,CountyCode is scoped by StateCode in source.
+CountyZipCode,Geography and staffing,PostalArea,mapped,PostalArea represents ZIP/county/state membership; ZIP alone must not imply one county.
+GeoCode,Geography and staffing,GeoCode,mapped,Only GeoCode identifier is defined; geographic encoding semantics remain unspecified.
+Region_ZipCode,Geography and staffing,RegionPostalArea,mapped,Collapsed Region/CountyZipCode association.
+CoordPositionProdChain,Geography and staffing,OrgUnit,consolidated,OrgUnit identifies a dated geographic path through versioned ancestor links. ProductionCredit references that unit directly and may additionally identify a staffed position; the path remains representable without an occupant.
+TerritoryCoordinator,Geography and staffing,OrgPosition,consolidated,"OrgPosition joins a TERRITORY OrgUnit, Employee, Level and TERRITORY-domain RoleType; dates are retained. Exactly one typed assignee FK is populated."
+Employee,Geography and staffing,Employee,mapped,Employee preserves EmployeeID and the separate source name/address components alongside display full_name/address.
+StateCoordinators,Geography and staffing,OrgPosition,consolidated,"OrgPosition joins a STATE_DIVISION OrgUnit, Associate, Level and STATE-domain RoleType; dates are retained."
+RegionalCoordinators,Geography and staffing,OrgPosition,consolidated,"OrgPosition joins a REGION OrgUnit, Associate, Level and REGION-domain RoleType; dates are retained."
+DistrictCoordinators,Geography and staffing,OrgPosition,consolidated,"OrgPosition joins a DISTRICT OrgUnit, Associate, Level and DISTRICT-domain RoleType; dates are retained."
+ASC,Geography and staffing,OrgPosition,consolidated,OrgPosition uses a DISTRICT unit with Associate/Level/dates. Preserve ASC as its distinct RoleType.role_code within DISTRICT domain.
+StateRole,Geography and staffing,RoleType,consolidated,RoleType domain STATE; Role value alone may collide across lookup domains.
+RegionRole,Geography and staffing,RoleType,consolidated,RoleType domain REGION.
+DistrictRole,Geography and staffing,RoleType,consolidated,RoleType domain DISTRICT.
+StateAssistant,Geography and staffing,PositionAssistant,consolidated,Assistant to a STATE_DIVISION position/assignment; retain AdminName/contact and coordinator identity.
+RegionAssistant,Geography and staffing,PositionAssistant,consolidated,Assistant to REGION position/assignment.
+DistrictAssistant,Geography and staffing,PositionAssistant,consolidated,Assistant to DISTRICT position/assignment.
+Contest,Contests,Contest,mapped,ContestName and StartDate form source key; prize/amount/end date.
+ContestCriteria,Contests,ContestCriterion,mapped,Contest plus Criteria; threshold.
+Assoc_Contest,Contests,AssociateContest,mapped,Collapsed Associate/Contest association.
+Territory_Contest,Contests,ContestScope,consolidated,Target scope TERRITORY.
+StateOpDiv_Contest,Contests,ContestScope,consolidated,Target scope STATE_DIVISION.
+Regional_Contest,Contests,ContestScope,consolidated,Target scope REGION.
+District_Contest,Contests,ContestScope,consolidated,Target scope DISTRICT.
+Product-h,Products and rates,Product,mapped,LineOfBusiness is source identifier.
+ProductSeries-h,Products and rates,ProductSeries,mapped,SeriesName scoped to Product.
+ProductPlan-h,Products and rates,ProductPlan,mapped,"ProductPlan retains source series-scoped identity, plan/ratebook codes, description, Benefit and AnnualizedPremium."
+ProductRider-h,Products and rates,ProductRider,mapped,"ProductRider retains source plan-scoped rider identity, RateBookLocationCode, description and AnnualizedPremium."
+ProductSeriesGuideline,Products and rates,ProductGuideline,consolidated,"ProductGuideline uses series_id, guideline_name and description. Exactly one of series_id/rider_id is populated."
+ProductPlanGuidelines,Products and rates,ProductGuideline,consolidated,"ProductGuideline uses rider_id, guideline_name and description. The source includes RiderName despite its name; the plan and series remain derivable."
+RateTier,Products and rates,SeriesRateRule,partial,"SeriesRateRule consolidates rule kind RATE_TIER. The source exposes only series FK; rule_definition is an explicit placeholder for unspecified business details, without a supplied numeric rate schema."
+RenewalQualifierRate,Products and rates,SeriesRateRule,partial,SeriesRateRule consolidates rule kind RENEWAL_QUALIFIER. Qualification/rate semantics are absent from the source; rule_definition does not establish executable rules.
+ProductPlan_GovernmentAgency,Products and rates,PlanAgency,mapped,ProductPlan/GovernmentAgency association.
+Contract-h,Contracts and benefits,Contract,mapped,"Contract preserves product/account/company links and all source-defined descriptive codes, financial/payment fields, dates and flags. Contract-level PMR_$/G3/QA/QB/QC/S groups remain individually named opaque text. Source group internals and some units are unspecified."
+ContractBenefit,Contracts and benefits,ContractBenefit,mapped,ContractBenefit preserves the contract/rider association and PolicyCountContribution. BenefitID and validity dates are explicit additions supporting distinct benefit instances.
+ContractPremium,Contracts and benefits,ContractPremium,mapped,PremiumCode scoped to ContractBenefit; annualized premium/process/application dates.
+AHPolicy,Contracts and benefits,PolicyDetail,consolidated,Subtype AH with contract_id PK/FK; explicit discriminator and uniqueness preserve subtype semantics.
+LifePolicy,Contracts and benefits,PolicyDetail,consolidated,"PolicyDetail consolidates LIFE and retains the named life-specific investment, interest, principal, billing, activity, legal-name, cash-value and mortality fields plus opaque PMR_D. These fields apply only to LIFE."
+FLEXAgreement,Contracts and benefits,PolicyDetail,consolidated,Subtype FLEX with TransitOneFlag.
+AHBenefit,Contracts and benefits,BenefitDetail,consolidated,Subtype AH with benefit_id PK/FK; undefined PMR field groups retained as raw source metadata. Every explicitly named PMR group is also retained as an individual opaque text field.
+LifeBenefit,Contracts and benefits,BenefitDetail,consolidated,Subtype LIFE with benefit_id PK/FK; undefined PMR field groups retained as raw source metadata. Every explicitly named PMR group is also retained as an individual opaque text field.
+LifeFinancial,Contracts and benefits,BenefitDetail,consolidated,BenefitDetail consolidates LIFE financial data while retaining PMR_E_Life_Fields and PMR_F_Life_Fields individually as opaque source text. Internal definitions were not supplied.
+AHPremium,Contracts and benefits,PremiumDetail,consolidated,Subtype AH with premium_id PK/FK. Every explicitly named PMR group is also retained as an individual opaque text field.
+LifePremium,Contracts and benefits,PremiumDetail,consolidated,Subtype LIFE with premium_id PK/FK. Every explicitly named PMR group is also retained as an individual opaque text field.
+AHPolicyEvent,Contracts and benefits,PolicyEvent,consolidated,PolicyEvent consolidates AH events with contract parent; event ID/date/kind are explicit additions. Undefined PMR_M0/M1/M2/M3/M4 groups are retained verbatim. Every explicitly named PMR group is also retained as an individual opaque text field.
+LifePolicyEvent,Contracts and benefits,PolicyEvent,consolidated,PolicyEvent consolidates LIFE events with contract parent; event ID/date/kind are explicit additions. Undefined PMR_M1/M4/M5/M6/M7 groups are retained verbatim. Every explicitly named PMR group is also retained as an individual opaque text field.
+ContractUnderwriting,Contracts and benefits,ContractUnderwriting,mapped,Underwriter scoped to Contract; source underwriter identity is a text identifier.
+UnderWritingImage,Contracts and benefits,UnderwritingImage,partial,UnderwritingImage repairs the parent link with underwriting_id and preserves DocumentID/file/receipt data and opaque Karz. The source does not define the meaning of Karz.
+Contract_PayAdvance,Contracts and benefits,ContractAdvance,mapped,ContractAdvance uses contract_id PK/FK and retains PMR_G1/G2 groups. Source defines no relationship to Associate PayAdvance; no such FK is asserted. Every explicitly named PMR group is also retained as an individual opaque text field.
+Premium_MgmtContract,Contracts and benefits,PremiumCommission,mapped,"PremiumCommission preserves premium/manager-contract links, Amount/CommissionRate and opaque PMR_C_Fields; earned_on is added for historical allocation."
+CoordPosition_ProductionAsset,Contracts and benefits,ProductionCredit,mapped,ContractPremium/OrgPosition join with split percentage; geographic production path.
+ContractingPartyRole,Contracts and benefits,RoleType,consolidated,RoleType domain CONTRACT_PARTY.
+ContractingPartyInRole,Contracts and benefits,ContractParty,mapped,Collapsed Customer/Contract/ContractingPartyRole association.
+BenefitForBenefitingParty,Contracts and benefits,BenefitParty,mapped,Collapsed Customer/ContractBenefit association; add explicit covered/beneficiary role only as design completion.
+LegacyPolicy_Account,Contracts and benefits,LegacyPolicyAccount,mapped,Collapsed Account/Contract association; distinguish legacy account linkage from current Account FK.
+Invoice,Billing and payments,Invoice,mapped,InvoiceNumber scoped to BillingAccount; Customer and due/run/paid dates.
+InvoiceDetail,Billing and payments,InvoiceDetail,mapped,InvoiceDetail preserves the required Contract link and source subtotal/conversion/paid-ahead flags. A stable detail ID and unique invoice/line number repair source line identity. Optional premium_id adds assessment detail without requiring it for every contract-level line.
+InvoiceDetailActivity,Billing and payments,InvoiceActivity,partial,"InvoiceActivity completes underspecified source activity with distinct ID, detail FK, time and type. Source shows only invoice key components even though its visual parent is InvoiceDetail; exact intended activity semantics remain unknown."
+InvoiceGrouping,Billing and payments,InvoiceGrouping,partial,InvoiceGrouping completes the collapsed association as Invoice/BillingRemittance allocation with applied_amount. Amount and allocation semantics are explicit assumptions; source supplies no attributes or complete textual rules.
+Remittance,Billing and payments,Remittance,mapped,"Remittance preserves Contract/Customer/FinancialInstitution links, RemittanceFreq, RemittanceDate, PaymentMethod and PaymentDate. Amount and stable transaction ID are explicit completions for repeat payments."
+BillingAccount_Remittance,Billing and payments,BillingRemittance,mapped,Collapsed BillingAccount/Remittance association.
+FinancialInstitution,Billing and payments,FinancialInstitution,mapped,Source uses institution name/address/phone composite identity; surrogate ID simplifies its FKs.
+Claim,Claims,Claim,mapped,ClaimNumber with claim/settlement/wellness dates.
+ClaimNote,Claims,ClaimNote,mapped,"ClaimNote preserves required Claim/Contract scope and permits optional benefit coverage detail. Note ID/text/date explicitly complete the source note record, whose content fields were unspecified."
+ClaimImage,Claims,ClaimImage,mapped,"ClaimImage preserves Claim FK, DocumentID, DocumentClass, ImageType, DateReceived and ProcessedDate. File location is an explicit addition."
+Claimant/Participant,Claims,ClaimParticipant,mapped,ClaimParticipant preserves required Claim/Contract scope and separate claimant/participant Customer roles. Optional coverage_claim_id provides benefit-level detail when available; source scope remains expressible.
+ClaimantImage,Claims,ClaimantImage,mapped,"ClaimantImage repairs incomplete parent identity with participant_id and preserves DocumentID, file location, DateReceived and DatePending."
+ClaimEvent,Claims,ClaimEvent,partial,ClaimEvent completes a collapsed Coverage_Claim/FinancialInstitution association with ID/date/type. Source supplies no event attributes or precise event rules.
+Coverage_Claim,Claims,CoverageClaim,partial,CoverageClaim maps Claim to ContractBenefit based on the collapsed coverage association. The source gives no explicit attribute list; exact coverage interpretation is a modeling assumption.

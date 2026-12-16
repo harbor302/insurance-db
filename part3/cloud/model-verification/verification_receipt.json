@@ -1,0 +1,24 @@
+{
+  "status": "pass",
+  "environment": "Google Colab free CPU runtime",
+  "started_utc": "2026-12-03T16:42:33.451739+00:00",
+  "finished_utc": "2026-12-03T16:42:35.213681+00:00",
+  "checks": {
+    "overall": "pass",
+    "manifest_output_files": 32,
+    "documents": 15,
+    "canonical_documents": 5,
+    "document_topic_scores": 75,
+    "county_predictions": 62,
+    "oof_metrics_recomputed": true,
+    "outer_train_test_disjoint": true,
+    "models_reloaded": 2,
+    "graphics_review": "Both figures visually reviewed; readable axes, labels and legends."
+  },
+  "model_artifact_sha256": {
+    "text_topics.joblib": "d14e3d15e5d6f88bf36f91d344f0c0c856e5f08ad9191a01c8ec6e76dcf078ac",
+    "county_ridge.joblib": "a32c5478f7cf1043dd91cfd67c8f50749a127b91963d9fbaad481d971954d490"
+  },
+  "verifier_sha256": "e0fe16ae1dbe743b2f00d321f84c15ecd398c1bd6d281271537e9b7a22f59b0b",
+  "training_performed": false
+}
